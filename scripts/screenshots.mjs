@@ -1,0 +1,51 @@
+// Takes the screenshots in docs/screenshots from a running server (default http://localhost:7360).
+import { mkdirSync } from 'node:fs';
+import { chromium, devices } from '@playwright/test';
+
+const base = process.argv[2] ?? 'http://localhost:7360';
+const out = 'docs/screenshots';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const wall = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+const phone = await (await browser.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })).newPage();
+const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
+const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
+
+await wall.goto(base);
+await shot(wall, '01-home');
+await press(wall, 'Open a room');
+await wall.getByRole('img', { name: /QR/ }).waitFor();
+const code = wall.url().split('/').at(-1);
+await phone.goto(`${base}/play/${code}`);
+await phone.getByLabel('Your name or nickname').fill('Ana');
+await phone.getByRole('radio', { name: 'Top' }).check();
+await shot(phone, '02-phone-join');
+await press(phone, 'Take my seat');
+await press(wall, 'Fill empty seats with practice teammates');
+await wall.getByText('5 of 5 seated').waitFor();
+await shot(wall, '03-lobby');
+await press(wall, 'Start the first scene');
+await wall.getByText('4 of 5 have answered').waitFor();
+await shot(wall, '04-scene');
+await phone.getByRole('radio', { name: 'Give dragon' }).check();
+await shot(phone, '05-phone-call');
+await press(phone, 'Next');
+await phone.getByRole('radio', { name: 'Top lane' }).check();
+await shot(phone, '06-phone-place');
+await press(phone, 'Next');
+await phone.getByRole('radio', { name: 'Top river' }).check();
+await press(phone, 'Next');
+await press(phone, 'Sure, send it');
+await wall.getByText('Everyone has answered').waitFor();
+await press(wall, 'Reveal the answers');
+await phone.getByText('What the team in this match did').waitFor();
+await shot(wall, '07-reveal');
+await phone.screenshot({ path: `${out}/08-phone-reveal.png`, fullPage: true });
+for (let i = 0; i < 3; i++) {
+  await press(wall, 'Next scene');
+  await wall.getByRole('button', { name: /^Reveal/ }).click();
+}
+await press(wall, 'End and see what to review');
+await wall.getByRole('heading', { name: /^Review/ }).waitFor();
+await shot(wall, '09-review');
+await browser.close();

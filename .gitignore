@@ -1,0 +1,27 @@
+node_modules/
+dist/
+coverage/
+.data/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+.DS_Store
+
+# Sky's The Limit 2026 hackathon data: licensed, must never be committed (docs/adr/0005)
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.sqlite-*
+*.duckdb
+
+# JetBrains: project settings are shared on purpose; personal state is not
+.idea/workspace.xml
+.idea/shelf/
+.idea/usage.statistics.xml
+.idea/tasks.xml
+.idea/dataSources.local.xml
+.idea/httpRequests/

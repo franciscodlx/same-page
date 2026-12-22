@@ -1,0 +1,267 @@
+import { headline, ROLE_NAMES } from '@same-page/core';
+import QRCode from 'qrcode';
+import { useCallback, useEffect, useState } from 'react';
+import { api, tokens, type CoachView, type SceneView } from '../api';
+import { Reveal, StatusBadge } from '../components/Reveal';
+import { SceneMap } from '../components/RiftMap';
+import { Countdown, Problem, ScreenTitle, Token } from '../components/ui';
+import { useAction, useLiveRoom } from '../hooks';
+
+type Command = 'practice' | 'next' | 'reveal' | 'finish';
+interface Controls {
+  readonly busy: boolean;
+  readonly send: (command: Command) => void;
+}
+
+export function Coach({ code }: { code: string }) {
+  const token = tokens.get('coach', code) ?? '';
+  const load = useCallback(() => api.coach(code, token), [code, token]);
+  const { view, error, clockOffset, accept } = useLiveRoom<CoachView>(code, load);
+  const { busy, problem, run } = useAction();
+  const controls: Controls = {
+    busy,
+    send: (command) => {
+      run(async () => {
+        accept(await api.command(code, token, command));
+      });
+    },
+  };
+
+  if (error) {
+    return (
+      <main className="narrow">
+        <h1>This room is not available</h1>
+        <p>{error.message}</p>
+        <a href="/">Open a new room</a>
+      </main>
+    );
+  }
+  if (!view) return <main aria-busy="true" />;
+  const { scene } = view;
+  return (
+    <main className="coach">
+      <Problem message={problem} />
+      {view.phase === 'lobby' && (
+        <Lobby
+          view={view}
+          controls={controls}
+          onFree={(role) => {
+            run(async () => {
+              accept(await api.freeSeat(code, token, role));
+            });
+          }}
+        />
+      )}
+      {view.phase === 'answering' && scene && (
+        <Answering
+          key={scene.number}
+          view={view}
+          scene={scene}
+          clockOffset={clockOffset}
+          controls={controls}
+        />
+      )}
+      {view.phase === 'revealed' && scene && (
+        <div key={scene.number}>
+          <Reveal scene={scene} />
+          <div className="actions">
+            {scene.number < view.totalScenes && (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => {
+                  controls.send('next');
+                }}
+              >
+                Next scene
+              </button>
+            )}
+            <button
+              className={scene.number < view.totalScenes ? '' : 'primary'}
+              disabled={busy}
+              onClick={() => {
+                controls.send('finish');
+              }}
+            >
+              End and see what to review
+            </button>
+          </div>
+        </div>
+      )}
+      {view.phase === 'finished' && <Review view={view} />}
+    </main>
+  );
+}
+
+function Lobby({
+  view,
+  controls: { busy, send },
+  onFree,
+}: {
+  view: CoachView;
+  controls: Controls;
+  onFree: (role: CoachView['seats'][number]['role']) => void;
+}) {
+  const link = `${location.origin}/play/${view.code}`;
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    void QRCode.toDataURL(link, { margin: 1, width: 440, color: { dark: '#10231f', light: '#ffffff' } }).then(
+      setQr,
+    );
+  }, [link]);
+  const seated = view.seats.filter((seat) => seat.name !== null).length;
+
+  return (
+    <div className="lobby">
+      <div>
+        <ScreenTitle>
+          Room <span className="code">{view.code}</span>
+        </ScreenTitle>
+        <p>
+          Players scan the code or go to <strong>{location.host}</strong> and type it.
+        </p>
+        {qr && <img src={qr} alt={`QR code that opens ${link}`} width="220" height="220" className="qr" />}
+      </div>
+      <div>
+        <h2>{seated} of 5 seated</h2>
+        <ul className="seats">
+          {view.seats.map((seat) => (
+            <li key={seat.role} data-empty={seat.name === null}>
+              <Token role={seat.role} />
+              <span>
+                <strong>{ROLE_NAMES[seat.role]}</strong>
+                <span className="note">{seat.name ?? 'Waiting'}</span>
+              </span>
+              {seat.name !== null && (
+                <button
+                  className="quiet"
+                  aria-label={`Free the ${ROLE_NAMES[seat.role]} seat`}
+                  disabled={busy}
+                  onClick={() => {
+                    onFree(seat.role);
+                  }}
+                >
+                  Free seat
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <div className="actions">
+          <button
+            className="primary"
+            disabled={busy || seated < 2}
+            onClick={() => {
+              send('next');
+            }}
+          >
+            Start the first scene
+          </button>
+          {seated < 5 && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                send('practice');
+              }}
+            >
+              Fill empty seats with practice teammates
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Answering({
+  view,
+  scene,
+  clockOffset,
+  controls: { busy, send },
+}: {
+  view: CoachView;
+  scene: SceneView;
+  clockOffset: number;
+  controls: Controls;
+}) {
+  const all = scene.answeredRoles.length === scene.participants.length;
+  return (
+    <div className="answering">
+      <SceneMap actors={scene.brief.actors} />
+      <div>
+        <p className="note">
+          Scene {scene.number} of {view.totalScenes}, game clock {scene.brief.gameClock}
+        </p>
+        <ScreenTitle>{scene.brief.title}</ScreenTitle>
+        <ul className="situation">
+          {scene.brief.situation.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <p className="question">{scene.brief.question}</p>
+        <Countdown deadline={scene.deadline} clockOffset={clockOffset} />
+        <p role="status">
+          {all
+            ? 'Everyone has answered.'
+            : `${scene.answeredRoles.length} of ${scene.participants.length} have answered.`}
+        </p>
+        <ul className="answered">
+          {scene.participants.map((role) => {
+            const done = scene.answeredRoles.includes(role);
+            return (
+              <li key={role} data-done={done}>
+                <Token role={role} />
+                {ROLE_NAMES[role]}
+                <span className="note">{done ? 'Answered' : 'Thinking'}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="actions">
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => {
+              send('reveal');
+            }}
+          >
+            {all ? 'Reveal the answers' : 'Reveal without waiting'}
+          </button>
+        </div>
+        <p className="note">{scene.brief.source}</p>
+      </div>
+    </div>
+  );
+}
+
+function Review({ view }: { view: CoachView }) {
+  const talk = view.review.filter((item) => item.alignment.status !== 'together').length;
+  return (
+    <div className="review">
+      <ScreenTitle>
+        {view.review.length === 0
+          ? 'No scene was revealed'
+          : talk === 0
+            ? 'Same page on every scene'
+            : `Review ${talk} of ${view.review.length} scenes, in this order`}
+      </ScreenTitle>
+      <ol>
+        {view.review.map((item) => (
+          <li key={item.brief.id}>
+            <StatusBadge status={item.alignment.status} />
+            <div>
+              <h2>{item.brief.title}</h2>
+              <p>{headline(item.alignment, item.brief.options)}</p>
+              <p className="note">
+                Scene {item.number}, game clock {item.brief.gameClock}. {item.alignment.missedReads} of{' '}
+                {item.alignment.reads.length} placed a teammate wrong.
+                {item.alignment.confidentConflict && ' Players were sure of different calls.'}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <a href="/">Open a new room</a>
+    </div>
+  );
+}

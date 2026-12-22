@@ -1,0 +1,27 @@
+import { type Role } from './roles';
+
+export interface CallOption {
+  readonly id: string;
+  readonly label: string;
+}
+
+/** Someone drawn on the frozen map. An enemy out of vision is drawn where it was last seen. */
+export interface Actor {
+  readonly side: 'ours' | 'theirs';
+  readonly role: Role;
+  readonly x: number;
+  readonly y: number;
+  readonly lastSeenSecondsAgo?: number;
+}
+
+/** What players may see while they answer. What really happened is deliberately not part of it. */
+export interface SceneBrief {
+  readonly id: string;
+  readonly title: string;
+  readonly gameClock: string;
+  readonly situation: readonly string[];
+  readonly question: string;
+  readonly options: readonly CallOption[];
+  readonly actors: readonly Actor[];
+  readonly source: string;
+}

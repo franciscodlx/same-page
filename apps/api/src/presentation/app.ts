@@ -1,0 +1,134 @@
+import { ROLES, ZONE_IDS } from '@same-page/core';
+import express, { type ErrorRequestHandler, type Express, type Request, type Response } from 'express';
+import helmet from 'helmet';
+import { z } from 'zod';
+import { NotAllowed, RoomNotFound, TooManyRooms, type RoomService } from '../application/room-service';
+import { RoomError } from '../domain/room';
+
+const roleSchema = z.enum(ROLES);
+const createSchema = z.object({ secondsPerScene: z.number().int().min(15).max(300).nullable() });
+const joinSchema = z.object({ role: roleSchema, name: z.string().trim().min(1).max(24) });
+const answerSchema = z.object({
+  call: z.string().max(40),
+  spot: z.enum(ZONE_IDS),
+  teammateSpot: z.enum(ZONE_IDS),
+  confidence: z.enum(['sure', 'unsure']),
+});
+
+export interface AppOptions {
+  readonly service: RoomService;
+  readonly onError: (error: unknown) => void;
+  readonly webDist?: string;
+  readonly heartbeatMs?: number;
+}
+
+const codeOf = (req: Request) => String(req.params['code']).toUpperCase();
+const tokenOf = (req: Request) => /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1] ?? '';
+
+export function createApp({ service, onError, webDist, heartbeatMs = 25_000 }: AppOptions): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
+  app.use(express.json({ limit: '4kb' }));
+
+  app.get('/healthz', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  const api = express.Router();
+  api.use((_req, res, next) => {
+    res.set('cache-control', 'no-store');
+    next();
+  });
+
+  api.post('/rooms', (req, res) => {
+    res.status(201).json(service.create(createSchema.parse(req.body).secondsPerScene));
+  });
+  api.get('/rooms/:code', (req, res) => {
+    res.json(service.look(codeOf(req)));
+  });
+  api.post('/rooms/:code/seats', (req, res) => {
+    const { role, name } = joinSchema.parse(req.body);
+    res.status(201).json(service.join(codeOf(req), role, name));
+  });
+  api.get('/rooms/:code/player', (req, res) => {
+    res.json(service.player(codeOf(req), tokenOf(req)));
+  });
+  api.put('/rooms/:code/answer', (req, res) => {
+    res.json(service.answer(codeOf(req), tokenOf(req), answerSchema.parse(req.body)));
+  });
+
+  api.get('/rooms/:code/coach', (req, res) => {
+    res.json(service.coach(codeOf(req), tokenOf(req)));
+  });
+  api.post('/rooms/:code/practice', (req, res) => {
+    res.json(service.fillWithPractice(codeOf(req), tokenOf(req)));
+  });
+  api.post('/rooms/:code/next', (req, res) => {
+    res.json(service.next(codeOf(req), tokenOf(req)));
+  });
+  api.post('/rooms/:code/reveal', (req, res) => {
+    res.json(service.reveal(codeOf(req), tokenOf(req)));
+  });
+  api.post('/rooms/:code/finish', (req, res) => {
+    res.json(service.finish(codeOf(req), tokenOf(req)));
+  });
+  api.delete('/rooms/:code/seats/:role', (req, res) => {
+    res.json(service.freeSeat(codeOf(req), tokenOf(req), roleSchema.parse(req.params.role)));
+  });
+
+  // The stream only says "something changed". Each client then asks for its own view with its own token,
+  // so an answer can never leak through a shared channel (ADR 0002).
+  api.get('/rooms/:code/events', (req, res) => {
+    streamChanges(service, req, res, heartbeatMs);
+  });
+
+  api.use((_req, res) => {
+    res.status(404).json({ error: 'not_found' });
+  });
+  app.use('/api', api);
+
+  if (webDist) {
+    app.use(express.static(webDist, { index: false }));
+    app.get('/{*path}', (_req, res) => {
+      res.sendFile('index.html', { root: webDist });
+    });
+  }
+
+  app.use(errorHandler(onError));
+  return app;
+}
+
+function streamChanges(service: RoomService, req: Request, res: Response, heartbeatMs: number): void {
+  const stop = service.watch(codeOf(req), () => res.write('event: changed\ndata: {}\n\n'));
+  res.set({ 'content-type': 'text/event-stream', 'x-accel-buffering': 'no' });
+  res.write('retry: 1000\n\n');
+  const heartbeat = setInterval(() => res.write(': still here\n\n'), heartbeatMs);
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    stop();
+  });
+}
+
+const errorHandler =
+  (onError: (error: unknown) => void): ErrorRequestHandler =>
+  (error: unknown, _req, res, next) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+    const { status, code } = describe(error);
+    if (status === 500) onError(error);
+    res.status(status).json({ error: code });
+  };
+
+function describe(error: unknown): { status: number; code: string } {
+  if (error instanceof RoomError) return { status: 409, code: error.code };
+  if (error instanceof RoomNotFound) return { status: 404, code: 'room_not_found' };
+  if (error instanceof NotAllowed) return { status: 403, code: 'not_allowed' };
+  if (error instanceof TooManyRooms) return { status: 503, code: 'too_many_rooms' };
+  if (error instanceof z.ZodError) return { status: 400, code: 'bad_request' };
+  // body-parser errors (broken or oversized JSON) carry their own 4xx status.
+  const status = error instanceof Error && 'status' in error ? Number(error.status) : 500;
+  return status >= 400 && status < 500 ? { status, code: 'bad_request' } : { status: 500, code: 'internal' };
+}

@@ -1,0 +1,2 @@
+pnpm data:guard
+pnpm exec lint-staged

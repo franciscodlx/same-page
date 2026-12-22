@@ -1,0 +1,26 @@
+# AGENTS.md: Same Page
+
+For any coding agent (Claude, Junie, Codex) working here from JetBrains Air, WebStorm or a terminal.
+
+Hackathon: Cloud9 x JetBrains 2026, Category 2 (LoL). Deadline **2027-01-12 11:00 PT** (13:00 in Mexico City).
+Judged equally on JetBrains use and implementation, design, impact, idea and presentation. Everything submitted is in
+**English**; chat with the owner in Spanish. Read `README.md` and `docs/adr/` first.
+
+## Rules
+
+- **Commits and pushes belong to the owner.** End each iteration with a Conventional Commits message and how to test it.
+- **Licensed data (ADR 0005).** GRID data lives outside this repo, at `STL_DATA_DIR`. Never copy it, an extract or a
+  database built from it into the repo, a test fixture, a screenshot set or a public deployment. Do not clone it until
+  the owner has confirmed their hackathon registration.
+- **Blind answers (ADR 0002).** Before the reveal, no view may contain another player's answer or the outcome, and that
+  includes the coach. The event stream carries no data. A new view field needs a case in the "blind answers" test.
+- **Explainable status (ADR 0003).** Counts only: no weights, no percentages, no model deciding. Never rank players.
+- **The outcome is a fact, not the right answer (ADR 0004).**
+- **Accessible first.** Native controls, named places instead of free taps, never colour alone, reduced motion, no time
+  limit as an option. Every new screen goes into the axe test, on desktop and phone.
+- **Layers.** core ← domain ← application ← (infrastructure | presentation) ← main. ESLint enforces it.
+- Log JetBrains work honestly in `AI_SHOWCASE.md`: what was asked, what changed, what a person corrected.
+
+## Commands
+
+`pnpm dev` (7360 API, 7361 web) · `pnpm check` · `pnpm e2e` (7369) · `pnpm screenshots` (needs a server on 7360)

@@ -1,0 +1,45 @@
+{
+  "name": "same-page",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Same Page: freeze a League of Legends macro moment, let five players answer alone on their phones, and see exactly where the team would split before it happens on stage.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "prepare": "husky || true",
+    "dev": "pnpm --parallel --filter @same-page/api --filter @same-page/web dev",
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "data:guard": "scripts/data-guard.sh",
+    "check": "pnpm data:guard && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "build": "pnpm --filter @same-page/web build",
+    "e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,json,md,yml,yaml,css,html}": "prettier --write"
+  }
+}
