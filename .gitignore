@@ -17,6 +17,8 @@ stl-hackathon-2026-grid-starter/
 *.sqlite
 *.sqlite-*
 *.duckdb
+*.scenes.json
+same-page-scenes/
 
 # JetBrains: project settings are shared on purpose; personal state is not
 .idea/workspace.xml

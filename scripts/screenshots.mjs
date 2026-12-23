@@ -4,6 +4,10 @@ import { chromium, devices } from '@playwright/test';
 
 const base = process.argv[2] ?? 'http://localhost:7360';
 const out = 'docs/screenshots';
+const { scenes } = await (await fetch(`${base}/healthz`)).json();
+if (scenes !== 'practice') {
+  throw new Error('This server shows licensed match scenes. Start it without STL_DATA_DIR (ADR 0005).');
+}
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const wall = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });

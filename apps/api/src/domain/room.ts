@@ -25,6 +25,8 @@ export interface Scene {
   readonly brief: SceneBrief;
   /** What the team in the match did. Shown after the reveal, as a fact and not as the right answer. */
   readonly outcome: string;
+  /** Which match it was. Hidden with the outcome: someone may remember how that match went. */
+  readonly match?: string;
   readonly practice: Record<Role, PracticeAnswer>;
 }
 

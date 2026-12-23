@@ -187,7 +187,7 @@ function Answering({
   const all = scene.answeredRoles.length === scene.participants.length;
   return (
     <div className="answering">
-      <SceneMap actors={scene.brief.actors} />
+      <SceneMap brief={scene.brief} />
       <div>
         <p className="note">
           Scene {scene.number} of {view.totalScenes}, game clock {scene.brief.gameClock}

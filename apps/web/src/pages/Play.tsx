@@ -261,7 +261,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
           >
             Next
           </button>
-          <SceneMap actors={brief.actors} />
+          <SceneMap brief={brief} />
         </>
       )}
       {step === 'spot' && (
@@ -345,7 +345,7 @@ function PlaceStep({ title, scene, value, onChange, onBack, onNext }: PlaceStepP
   return (
     <>
       <ScreenTitle>{title}</ScreenTitle>
-      <PlacePicker legend={title} actors={scene.brief.actors} value={value} onChange={onChange} />
+      <PlacePicker legend={title} brief={scene.brief} value={value} onChange={onChange} />
       <div className="two">
         <button onClick={onBack}>Back</button>
         <button className="primary" disabled={!value} onClick={onNext}>

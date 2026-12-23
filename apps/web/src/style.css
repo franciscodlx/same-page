@@ -244,6 +244,14 @@ button:disabled {
   border-style: dashed;
   background: #4a5f5a;
 }
+.map-notes {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+  border-left: 4px solid var(--action);
+  padding-left: 0.75rem;
+  text-align: left;
+}
 figcaption {
   display: flex;
   flex-wrap: wrap;

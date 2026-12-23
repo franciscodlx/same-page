@@ -24,4 +24,8 @@ export interface SceneBrief {
   readonly options: readonly CallOption[];
   readonly actors: readonly Actor[];
   readonly source: string;
+  /** Every player is drawn, including the ones the team could not see. Match data has no vision. */
+  readonly spectator?: boolean;
+  /** The team played red side, so the map was mirrored to put its base at the bottom left. */
+  readonly mirrored?: boolean;
 }

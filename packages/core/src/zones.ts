@@ -61,7 +61,24 @@ export function proximity(a: ZoneId, b: ZoneId): Proximity {
   return touching ? 'next' : 'far';
 }
 
-export function nearestZone(x: number, y: number): ZoneId {
+const BASE_RADIUS = 30;
+const SIDE_LANE_WIDTH = 14;
+const MID_LANE_HALF_WIDTH = 9;
+
+/**
+ * The named place of any point, such as a real player's position. Lanes are long, so the nearest
+ * centre alone would call a top laner at their own tower "Top river".
+ */
+export function placeAt(x: number, y: number): ZoneId {
+  if (Math.hypot(x, 100 - y) < BASE_RADIUS) return 'our_base';
+  if (Math.hypot(100 - x, y) < BASE_RADIUS) return 'their_base';
+  if (x < SIDE_LANE_WIDTH || y < SIDE_LANE_WIDTH) return 'top_lane';
+  if (x > 100 - SIDE_LANE_WIDTH || y > 100 - SIDE_LANE_WIDTH) return 'bot_lane';
+  if (Math.abs(x + y - 100) < MID_LANE_HALF_WIDTH) return 'mid_lane';
+  return nearestCentre(x, y);
+}
+
+function nearestCentre(x: number, y: number): ZoneId {
   const distance = (id: ZoneId) => Math.hypot(ZONES[id].x - x, ZONES[id].y - y);
   return ZONE_IDS.reduce((best, id) => (distance(id) < distance(best) ? id : best));
 }

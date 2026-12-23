@@ -14,6 +14,7 @@ Judged equally on JetBrains use and implementation, design, impact, idea and pre
   the owner has confirmed their hackathon registration.
 - **Blind answers (ADR 0002).** Before the reveal, no view may contain another player's answer or the outcome, and that
   includes the coach. The event stream carries no data. A new view field needs a case in the "blind answers" test.
+  The name of a real match counts as the outcome.
 - **Explainable status (ADR 0003).** Counts only: no weights, no percentages, no model deciding. Never rank players.
 - **The outcome is a fact, not the right answer (ADR 0004).**
 - **Accessible first.** Native controls, named places instead of free taps, never colour alone, reduced motion, no time
@@ -23,4 +24,5 @@ Judged equally on JetBrains use and implementation, design, impact, idea and pre
 
 ## Commands
 
-`pnpm dev` (7360 API, 7361 web) · `pnpm check` · `pnpm e2e` (7369) · `pnpm screenshots` (needs a server on 7360)
+`pnpm dev` (7360 API, 7361 web) · `pnpm check` · `pnpm e2e` (7369, 7368) · `pnpm screenshots` (needs a server on 7360
+without `STL_DATA_DIR`) · `pnpm scenes:build --team "Cloud9 Kia"` (needs `STL_DATA_DIR`)

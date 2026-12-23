@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestZone, proximity, ZONE_IDS, ZONES } from '../src/index';
+import { placeAt, proximity, ZONE_IDS, ZONES } from '../src/index';
 
 describe('zones', () => {
   it('is symmetric and every place has a neighbour', () => {
@@ -16,7 +16,17 @@ describe('zones', () => {
   });
 
   it('finds the place of any point', () => {
-    for (const id of ZONE_IDS) expect(nearestZone(ZONES[id].x + 2, ZONES[id].y - 2)).toBe(id);
+    for (const id of ZONE_IDS) expect(placeAt(ZONES[id].x + 2, ZONES[id].y - 2)).toBe(id);
+  });
+
+  it('names a whole lane, not only its corner', () => {
+    expect(placeAt(6, 45)).toBe('top_lane');
+    expect(placeAt(60, 7)).toBe('top_lane');
+    expect(placeAt(94, 60)).toBe('bot_lane');
+    expect(placeAt(45, 94)).toBe('bot_lane');
+    expect(placeAt(35, 66)).toBe('mid_lane');
+    expect(placeAt(15, 82)).toBe('our_base');
+    expect(placeAt(88, 20)).toBe('their_base');
   });
 
   it('leaves room for a 44 px target between places on a 330 px map', () => {

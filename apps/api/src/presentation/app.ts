@@ -18,6 +18,8 @@ const answerSchema = z.object({
 export interface AppOptions {
   readonly service: RoomService;
   readonly onError: (error: unknown) => void;
+  /** Lets tools such as the screenshot script refuse to work with licensed scenes. */
+  readonly sceneKind?: 'practice' | 'match';
   readonly webDist?: string;
   readonly heartbeatMs?: number;
 }
@@ -25,14 +27,20 @@ export interface AppOptions {
 const codeOf = (req: Request) => String(req.params['code']).toUpperCase();
 const tokenOf = (req: Request) => /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1] ?? '';
 
-export function createApp({ service, onError, webDist, heartbeatMs = 25_000 }: AppOptions): Express {
+export function createApp({
+  service,
+  onError,
+  webDist,
+  sceneKind = 'practice',
+  heartbeatMs = 25_000,
+}: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
   app.use(express.json({ limit: '4kb' }));
 
   app.get('/healthz', (_req, res) => {
-    res.json({ ok: true });
+    res.json({ ok: true, scenes: sceneKind });
   });
 
   const api = express.Router();

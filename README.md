@@ -36,7 +36,7 @@ There is no score and no ranking of players. Every status comes from counts a co
 
 ## Try it alone in one minute
 
-Needs Node 22.12 or later and [pnpm](https://pnpm.io).
+Needs Node 22.19 or later and [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
@@ -48,6 +48,20 @@ Open a room, choose **Fill empty seats with practice teammates**, and start. To 
 `/play/<code>` in a second window before you fill the seats.
 
 For development, `pnpm dev` runs the API on 7360 and the web app with hot reload on 7361.
+
+### With real matches
+
+Registered participants can play moments from the official GRID data, cloned next to this repository:
+
+```bash
+export STL_DATA_DIR=../stl-hackathon-2026-grid-starter   # relative to this repository, or absolute
+pnpm scenes:build --team "Cloud9 Kia"                    # a few seconds; saved next to the data
+pnpm build
+pnpm --filter @same-page/api start
+```
+
+Each room gets five scenes from different series. How they are chosen, and why a red side map is mirrored, is in
+[ADR 0007](docs/adr/0007-moments-roles-and-the-mirrored-map.md). Without `STL_DATA_DIR` you get the practice scenes.
 
 ## Checks
 
@@ -64,8 +78,8 @@ For development, `pnpm dev` runs the API on 7360 and the web app with hot reload
 packages/core        Pure rules: places on the map, pairing, alignment, review order. No dependencies.
 apps/api/src
   domain             The room: seats, rounds, blind answers, deadlines
-  application        Use cases, ports, and the views each person is allowed to see
-  infrastructure     In-memory rooms, change feed, tokens, practice scenes
+  application        Use cases, ports, the views each person is allowed to see, and scenes from a match
+  infrastructure     In-memory rooms, change feed, tokens, practice scenes, GRID feed reader
   presentation       HTTP and the event stream
 apps/web             React: shared screen and phone
 ```
@@ -80,7 +94,7 @@ registered participants only, so it is never stored here ([ADR 0005](docs/adr/00
 ## Roadmap
 
 - [x] **1. The room.** Blind answers, reveal, review order, practice teammates, accessible map
-- [ ] **2. Real scenes.** Find objective moments in the GRID feeds and freeze them: positions, clock, gold, outcome
+- [x] **2. Real scenes.** Find objective moments in the GRID feeds and freeze them: positions, clock, gold, outcome
 - [ ] **3. Scene library.** The coach picks an opponent and gets scenes from that team's matches, with sample sizes;
       sessions stored in SQLite
 - [ ] **4. Trend.** The same situation weeks later: is the team closer than before?

@@ -27,6 +27,7 @@ export interface RevealView {
   readonly answers: Answers;
   readonly alignment: Alignment;
   readonly outcome: string;
+  readonly match: string | null;
 }
 
 export interface SceneView {
@@ -89,7 +90,12 @@ function sceneView(room: Room, round: Round): SceneView {
     participants: round.participants,
     answeredRoles: round.participants.filter((role) => round.answers[role]),
     reveal: round.revealed
-      ? { answers: round.answers, alignment: alignmentOf(round), outcome: scene.outcome }
+      ? {
+          answers: round.answers,
+          alignment: alignmentOf(round),
+          outcome: scene.outcome,
+          match: scene.match ?? null,
+        }
       : null,
   };
 }

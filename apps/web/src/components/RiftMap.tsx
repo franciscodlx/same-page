@@ -1,12 +1,14 @@
 import {
-  nearestZone,
+  placeAt,
   ROLE_NAMES,
   ROLES,
+  spreadOut,
   ZONE_IDS,
   ZONES,
   type Actor,
   type Answers,
   type Read,
+  type SceneBrief,
   type ZoneId,
 } from '@same-page/core';
 import { Token } from './ui';
@@ -29,12 +31,14 @@ function Terrain() {
   );
 }
 
+/** Percent of the map between two markers, so the letter on each stays readable on a phone. */
+const READABLE_GAP = 7;
 const place = (x: number, y: number) => ({ left: `${x}%`, top: `${y}%` });
 
 function Actors({ actors, faded = false }: { actors: readonly Actor[]; faded?: boolean }) {
   return (
     <div className="actors" data-faded={faded} aria-hidden="true">
-      {actors.map((actor) => (
+      {spreadOut(actors, READABLE_GAP).map((actor) => (
         <span
           key={actor.side + actor.role}
           className="actor"
@@ -49,9 +53,23 @@ function Actors({ actors, faded = false }: { actors: readonly Actor[]; faded?: b
   );
 }
 
-export function SceneMap({ actors }: { actors: readonly Actor[] }) {
+/** What a coach needs to know to trust the picture. Shown wherever the map is. */
+export function MapNotes({ brief, positions = false }: { brief: SceneBrief; positions?: boolean }) {
+  const seesAll = positions && brief.spectator;
+  if (!brief.mirrored && !seesAll) return null;
+  return (
+    <div className="map-notes">
+      {brief.mirrored && <p>Your team played red side. Map mirrored so your base is bottom left.</p>}
+      {seesAll && <p>Spectator view: players in the match did not see all of this.</p>}
+    </div>
+  );
+}
+
+export function SceneMap({ brief }: { brief: SceneBrief }) {
+  const { actors } = brief;
   return (
     <figure className="map-figure">
+      <MapNotes brief={brief} positions />
       <div className="map">
         <Terrain />
         <Actors actors={actors} />
@@ -63,9 +81,11 @@ export function SceneMap({ actors }: { actors: readonly Actor[] }) {
         <span>
           <i className="key key-theirs" /> Them
         </span>
-        <span>
-          <i className="key key-unseen" /> Last seen
-        </span>
+        {!brief.spectator && (
+          <span>
+            <i className="key key-unseen" /> Last seen
+          </span>
+        )}
         <details>
           <summary>Positions as text</summary>
           <PositionList actors={actors} />
@@ -81,7 +101,7 @@ function PositionList({ actors }: { actors: readonly Actor[] }) {
       {actors.map((actor) => (
         <li key={actor.side + actor.role}>
           {actor.side === 'ours' ? 'Our' : 'Their'} {ROLE_NAMES[actor.role].toLowerCase()}:{' '}
-          {ZONES[nearestZone(actor.x, actor.y)].name}
+          {ZONES[placeAt(actor.x, actor.y)].name}
           {actor.lastSeenSecondsAgo !== undefined && `, last seen ${actor.lastSeenSecondsAgo} seconds ago`}
         </li>
       ))}
@@ -91,19 +111,20 @@ function PositionList({ actors }: { actors: readonly Actor[] }) {
 
 interface PlacePickerProps {
   readonly legend: string;
-  readonly actors: readonly Actor[];
+  readonly brief: SceneBrief;
   readonly value: ZoneId | null;
   readonly onChange: (zone: ZoneId) => void;
 }
 
 /** Native radio buttons laid over the map: touch, arrow keys and screen readers all work. */
-export function PlacePicker({ legend, actors, value, onChange }: PlacePickerProps) {
+export function PlacePicker({ legend, brief, value, onChange }: PlacePickerProps) {
   return (
     <fieldset className="place-picker">
       <legend className="visually-hidden">{legend}</legend>
+      <MapNotes brief={brief} positions />
       <div className="map">
         <Terrain />
-        <Actors actors={actors} faded />
+        <Actors actors={brief.actors} faded />
         {ZONE_IDS.map((id) => (
           <label key={id} className="place" style={place(ZONES[id].x, ZONES[id].y)}>
             <input

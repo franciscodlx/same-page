@@ -7,7 +7,7 @@
   "type": "module",
   "packageManager": "pnpm@12.4.2",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.19"
   },
   "scripts": {
     "prepare": "husky || true",
@@ -17,6 +17,7 @@
     "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "scenes:build": "pnpm --filter @same-page/api scenes:build",
     "data:guard": "scripts/data-guard.sh",
     "check": "pnpm data:guard && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "build": "pnpm --filter @same-page/web build",

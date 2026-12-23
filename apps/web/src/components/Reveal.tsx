@@ -7,7 +7,7 @@ import {
   type SceneBrief,
 } from '@same-page/core';
 import { type SceneView } from '../api';
-import { AnswerMap } from './RiftMap';
+import { AnswerMap, MapNotes } from './RiftMap';
 import { ScreenTitle, Token } from './ui';
 
 export const STATUS_LABEL: Record<AlignmentStatus, string> = {
@@ -24,10 +24,13 @@ export function StatusBadge({ status }: { status: AlignmentStatus }) {
 export function Reveal({ scene }: { scene: SceneView }) {
   const { reveal, brief, participants } = scene;
   if (!reveal) return null;
-  const { alignment, answers, outcome } = reveal;
+  const { alignment, answers, outcome, match } = reveal;
   return (
     <div className="reveal">
-      <AnswerMap answers={answers} reads={alignment.reads} />
+      <div>
+        <MapNotes brief={brief} />
+        <AnswerMap answers={answers} reads={alignment.reads} />
+      </div>
       <div className="reveal-text">
         <StatusBadge status={alignment.status} />
         <ScreenTitle>{shortHeadline(alignment, brief.options)}</ScreenTitle>
@@ -45,6 +48,7 @@ export function Reveal({ scene }: { scene: SceneView }) {
         <section>
           <h2>What the team in this match did</h2>
           <p>{outcome}</p>
+          {match && <p className="note">{match}</p>}
           <p className="note">It is what happened, not the right answer.</p>
         </section>
       </div>
