@@ -1,6 +1,6 @@
 import {
+  en,
   FEW_SCENES_TEXT,
-  OBJECTIVE_NAMES,
   objectiveTrends,
   trendText,
   type ObjectiveTrend,
@@ -44,11 +44,11 @@ export function Trend({ sessions }: { sessions: readonly PlayedSession[] }) {
 function TrendTable({ trend }: { trend: ObjectiveTrend }) {
   return (
     <section>
-      <h3>{OBJECTIVE_NAMES[trend.kind]}</h3>
+      <h3>{en.objectives[trend.kind]}</h3>
       <p>{trendText(trend)}</p>
       {trend.fewScenes && <p className="note">{FEW_SCENES_TEXT}</p>}
       <table>
-        <caption className="visually-hidden">{OBJECTIVE_NAMES[trend.kind]}, oldest session first</caption>
+        <caption className="visually-hidden">{en.objectives[trend.kind]}, oldest session first</caption>
         <thead>
           <tr>
             <th scope="col">Session</th>

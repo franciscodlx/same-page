@@ -12,6 +12,7 @@ import {
 } from '../application/room-service';
 import { RoomError } from '../domain/room';
 import { limits, MAX_STREAMS, MAX_STREAMS_PER_ROOM } from './limits';
+import { choicesFor, viewFor } from './older-screens';
 
 const roleSchema = z.enum(ROLES);
 const idSchema = z.string().min(1).max(40);
@@ -85,47 +86,47 @@ export function createApp({
     res.json(service.library(filterSchema.parse(req.query).opponentId));
   });
   api.post('/library/suggestions', (req, res) => {
-    res.json(service.suggest(suggestSchema.parse(req.body)));
+    res.json(choicesFor(req, service.suggest(suggestSchema.parse(req.body))));
   });
 
   api.post('/rooms', newRooms, (req, res) => {
     res.status(201).json(service.create(createSchema.parse(req.body)));
   });
   api.get('/rooms/:code', (req, res) => {
-    res.json(service.look(codeOf(req)));
+    res.json(viewFor(req, service.look(codeOf(req))));
   });
   api.post('/rooms/:code/seats', (req, res) => {
     const { role, name } = joinSchema.parse(req.body);
     res.status(201).json(service.join(codeOf(req), role, name));
   });
   api.get('/rooms/:code/player', (req, res) => {
-    res.json(service.player(codeOf(req), tokenOf(req)));
+    res.json(viewFor(req, service.player(codeOf(req), tokenOf(req))));
   });
   api.put('/rooms/:code/answer', (req, res) => {
-    res.json(service.answer(codeOf(req), tokenOf(req), answerSchema.parse(req.body)));
+    res.json(viewFor(req, service.answer(codeOf(req), tokenOf(req), answerSchema.parse(req.body))));
   });
 
   api.get('/rooms/:code/coach', (req, res) => {
-    res.json(service.coach(codeOf(req), tokenOf(req)));
+    res.json(viewFor(req, service.coach(codeOf(req), tokenOf(req))));
   });
   api.post('/rooms/:code/practice', (req, res) => {
-    res.json(service.fillWithPractice(codeOf(req), tokenOf(req)));
+    res.json(viewFor(req, service.fillWithPractice(codeOf(req), tokenOf(req))));
   });
   api.post('/rooms/:code/next', (req, res) => {
-    res.json(service.next(codeOf(req), tokenOf(req)));
+    res.json(viewFor(req, service.next(codeOf(req), tokenOf(req))));
   });
   api.post('/rooms/:code/reveal', (req, res) => {
-    res.json(service.reveal(codeOf(req), tokenOf(req)));
+    res.json(viewFor(req, service.reveal(codeOf(req), tokenOf(req))));
   });
   api.post('/rooms/:code/finish', (req, res) => {
-    res.json(service.finish(codeOf(req), tokenOf(req)));
+    res.json(viewFor(req, service.finish(codeOf(req), tokenOf(req))));
   });
   api.delete('/rooms/:code', (req, res) => {
     service.forget(codeOf(req), tokenOf(req));
     res.status(204).end();
   });
   api.delete('/rooms/:code/seats/:role', (req, res) => {
-    res.json(service.freeSeat(codeOf(req), tokenOf(req), roleSchema.parse(req.params.role)));
+    res.json(viewFor(req, service.freeSeat(codeOf(req), tokenOf(req), roleSchema.parse(req.params.role))));
   });
 
   // The stream only says "something changed". Each client then asks for its own view with its own token,

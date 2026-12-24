@@ -1,9 +1,11 @@
 import {
+  en,
   evidenceText,
   FEW_MATCHES,
   hasFewMatches,
   OBJECTIVE_KINDS,
-  OBJECTIVE_NAMES,
+  write,
+  type Line,
   type ObjectiveKind,
 } from '@same-page/core';
 import { useEffect, useRef, useState } from 'react';
@@ -11,12 +13,13 @@ import { api, tokens, type LibraryView, type SceneChoice, type SceneFilter } fro
 import { TimePerScene, useTimePerScene } from '../components/TimePerScene';
 import { Problem, ScreenTitle } from '../components/ui';
 import { playedScenes } from '../history';
-import { useAction } from '../hooks';
+import { codeOf, useAction } from '../hooks';
 
 const SCENES = 5;
 /** The server accepts this many; older refusals may come back. */
 const REMEMBERED = 100;
 
+const say = (line: Line) => write(line, en);
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
 /** A review links here with the opponent and objective it was about. */
@@ -79,7 +82,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
         setLoadProblem(null);
       },
       (error: unknown) => {
-        if (active) setLoadProblem(error instanceof Error ? error.message : 'That did not work. Try again.');
+        if (active) setLoadProblem(codeOf(error));
       },
     );
     return () => {
@@ -109,7 +112,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
       }
       setScenes(scenes.map((scene, i) => (i === index ? next : scene)));
       setSeen(refused);
-      setMessage(`Scene ${index + 1} is now ${next.title}, ${next.gameClock}.`);
+      setMessage(`Scene ${index + 1} is now ${say(next.title)}, ${next.gameClock}.`);
     });
   };
   const remove = (index: number) => {
@@ -117,7 +120,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
     if (!old || busy) return;
     setScenes(scenes.filter((scene) => scene !== old));
     setSeen([...seen, old.id]);
-    setMessage(`${old.title} removed.`);
+    setMessage(`${say(old.title)} removed.`);
     listTitle.current?.focus();
   };
   const add = () => {
@@ -131,13 +134,13 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
         return;
       }
       setScenes([...scenes, next]);
-      setMessage(`${next.title}, ${next.gameClock} added.`);
+      setMessage(`${say(next.title)}, ${next.gameClock} added.`);
       // The button goes away with the fifth scene.
       listTitle.current?.focus();
     });
   };
 
-  if (!library) return <main aria-busy="true">{loadProblem && <Problem message={loadProblem} />}</main>;
+  if (!library) return <main aria-busy="true">{loadProblem && <Problem code={loadProblem} />}</main>;
   const { fictional } = library;
   const opponent = library.opponents.find(({ id }) => id === filter.opponentId);
   const chosen = library.kinds.find(({ kind }) => kind === filter.kind)?.evidence ?? library.anyKind;
@@ -149,7 +152,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
         <strong>Prepare this before your players can see the screen.</strong> Someone who has already seen a
         scene no longer answers it on their own.
       </p>
-      <Problem message={problem ?? loadProblem} />
+      <Problem code={problem ?? loadProblem} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -192,7 +195,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
             <option value="">Any objective: {evidenceText(library.anyKind, fictional)}</option>
             {library.kinds.map(({ kind, evidence }) => (
               <option key={kind} value={kind}>
-                {OBJECTIVE_NAMES[kind]}: {evidenceText(evidence, fictional)}
+                {en.objectives[kind]}: {evidenceText(evidence, fictional)}
               </option>
             ))}
           </select>
@@ -200,7 +203,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
         <div className="evidence" role="status">
           <p>
             <strong>{opponent?.name ?? 'Any opponent'}</strong>
-            {filter.kind && `, ${OBJECTIVE_NAMES[filter.kind]}`}: {evidenceText(chosen, fictional)}
+            {filter.kind && `, ${en.objectives[filter.kind]}`}: {evidenceText(chosen, fictional)}
           </p>
           {hasFewMatches(chosen) && <p>{FEW_MATCHES}</p>}
         </div>
@@ -214,15 +217,15 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
               // By position: the focus stays on "Swap" while the scene under it changes.
               <li key={index}>
                 <div>
-                  <h3>{scene.title}</h3>
+                  <h3>{say(scene.title)}</h3>
                   <p className="note">
-                    Game clock {scene.gameClock}. {scene.gold}
+                    Game clock {scene.gameClock}. {say({ fact: 'gold', lead: scene.gold })}
                   </p>
                   <PlayedNote at={played.get(scene.id)} />
                 </div>
                 <button
                   type="button"
-                  aria-label={`Swap scene ${index + 1}, ${scene.title}`}
+                  aria-label={`Swap scene ${index + 1}, ${say(scene.title)}`}
                   onClick={() => {
                     swap(index);
                   }}
@@ -232,7 +235,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
                 <button
                   type="button"
                   className="quiet"
-                  aria-label={`Remove scene ${index + 1}, ${scene.title}`}
+                  aria-label={`Remove scene ${index + 1}, ${say(scene.title)}`}
                   onClick={() => {
                     remove(index);
                   }}

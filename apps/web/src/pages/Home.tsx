@@ -1,6 +1,6 @@
 import { pairUp, measureAlignment, ROLES, type Answers } from '@same-page/core';
-import { useState } from 'react';
 import { api, tokens } from '../api';
+import { CodeForm } from '../components/CodeForm';
 import { AnswerMap } from '../components/RiftMap';
 import { TimePerScene, useTimePerScene } from '../components/TimePerScene';
 import { Problem } from '../components/ui';
@@ -17,7 +17,6 @@ const EXAMPLE_READS = measureAlignment(ROLES, pairUp(ROLES, 0), EXAMPLE).reads;
 
 export function Home({ go }: { go: (path: string) => void }) {
   const time = useTimePerScene();
-  const [code, setCode] = useState('');
   const { busy, problem, run } = useAction();
 
   return (
@@ -28,7 +27,7 @@ export function Home({ go }: { go: (path: string) => void }) {
           Freeze a macro moment. Each player answers alone, on their own phone: what do we do, where do I go,
           where will my teammate go? Then see where the team would have split, before it happens on stage.
         </p>
-        <Problem message={problem} />
+        <Problem code={problem} />
         <form
           className="panel"
           onSubmit={(event) => {
@@ -50,34 +49,9 @@ export function Home({ go }: { go: (path: string) => void }) {
             <a href="/sessions">Past sessions</a>
           </p>
         </form>
-        <form
-          className="panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const clean = code.trim().toUpperCase();
-            run(async () => {
-              await api.look(clean);
-              go(`/play/${clean}`);
-            });
-          }}
-        >
+        <CodeForm go={go}>
           <h2>I am a player</h2>
-          <label htmlFor="code">Room code</label>
-          <input
-            id="code"
-            className="code-input"
-            required
-            maxLength={5}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-            }}
-          />
-          <button disabled={busy}>Join the room</button>
-        </form>
+        </CodeForm>
       </div>
       <figure className="home-map">
         <AnswerMap answers={EXAMPLE} reads={EXAMPLE_READS} />

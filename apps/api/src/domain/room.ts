@@ -6,6 +6,8 @@ import {
   type Alignment,
   type Answer,
   type Answers,
+  type Line,
+  type MatchLabel,
   type ObjectiveKind,
   type Pairing,
   type Role,
@@ -32,9 +34,9 @@ export interface Scene {
   readonly opponent: Opponent;
   readonly brief: SceneBrief;
   /** What the team in the match did. Shown after the reveal, as a fact and not as the right answer. */
-  readonly outcome: string;
+  readonly outcome: readonly Line[];
   /** Which match it was. Hidden with the outcome: someone may remember how that match went. */
-  readonly match?: string;
+  readonly match?: MatchLabel;
   readonly practice: Record<Role, PracticeAnswer>;
 }
 

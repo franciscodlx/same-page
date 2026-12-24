@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { OBJECTIVE_KINDS, ROLES, ZONE_IDS } from '@same-page/core';
+import { OBJECTIVE_KINDS, ROLES, ZONE_IDS, type Fact } from '@same-page/core';
 import { z } from 'zod';
 import { type LibraryScene } from '../../application/library';
 import { type SceneSource } from '../../application/ports';
@@ -8,28 +8,46 @@ import { isInsideRepository } from '../repository-path';
 
 /** `.gitignore` and `pnpm data:guard` look for this ending. */
 export const INDEX_FILE = 'match.scenes.json';
-/** Goes up when a scene gains a field. Format 1, from iteration 2, had no opponent and no number. */
-const FORMAT = 2;
+/** Goes up when a scene changes shape. Format 2 had English sentences where there are facts now (ADR 0011). */
+const FORMAT = 3;
 
 const role = z.enum(ROLES);
 const zone = z.enum(ZONE_IDS);
+const objective = z.enum(OBJECTIVE_KINDS);
+const count = z.number().int();
+const teamCount = z.object({ team: z.string(), count });
+const factSchema: z.ZodType<Fact> = z.discriminatedUnion('fact', [
+  z.object({
+    fact: z.enum(['about_to_spawn', 'is_up', 'contest', 'trade', 'hold']),
+    objective,
+  }),
+  z.object({ fact: z.enum(['spawns_in', 'up_for']), objective, seconds: count }),
+  z.object({ fact: z.enum(['dragons', 'towers']), ours: count, theirs: count }),
+  z.object({ fact: z.literal('soul'), side: z.enum(['ours', 'theirs']) }),
+  z.object({ fact: z.literal('gold'), lead: count }),
+  z.object({ fact: z.literal('next_seconds'), seconds: count }),
+  z.object({ fact: z.literal('near'), seconds: count, ours: teamCount, theirs: teamCount }),
+  z.object({ fact: z.literal('took'), team: z.string(), objective, gameClock: z.string() }),
+  z.object({ fact: z.literal('losses'), ours: teamCount, theirs: teamCount }),
+  z.object({ fact: z.literal('more_towers'), team: z.string(), count }),
+]);
 const sceneSchema = z.object({
-  kind: z.enum(OBJECTIVE_KINDS),
+  kind: objective,
   opponent: z.object({ id: z.string(), name: z.string() }),
   brief: z.object({
     id: z.string(),
-    title: z.string(),
+    title: factSchema,
     gameClock: z.string(),
-    situation: z.array(z.string()),
-    question: z.string(),
-    options: z.array(z.object({ id: z.string(), label: z.string() })),
+    situation: z.array(factSchema),
+    question: factSchema,
+    options: z.array(z.object({ id: z.string(), label: factSchema })),
     actors: z.array(z.object({ side: z.enum(['ours', 'theirs']), role, x: z.number(), y: z.number() })),
-    source: z.string(),
+    source: z.literal('match'),
     spectator: z.boolean(),
     mirrored: z.boolean(),
   }),
-  outcome: z.string(),
-  match: z.string(),
+  outcome: z.array(factSchema),
+  match: z.object({ ours: z.string(), theirs: z.string(), game: count, event: z.string() }),
   practice: z.record(
     role,
     z.object({ call: z.string(), spot: zone, confidence: z.enum(['sure', 'unsure']) }),

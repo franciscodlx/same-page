@@ -2,9 +2,10 @@ import '@fontsource-variable/archivo/wdth.css';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Footer } from './components/Footer';
+import { LanguageOf, useText } from './language';
 import { Coach } from './pages/Coach';
 import { Home } from './pages/Home';
-import { Play } from './pages/Play';
+import { EnterCode, Play } from './pages/Play';
 import { Sessions } from './pages/Sessions';
 import { Setup } from './pages/Setup';
 import './style.css';
@@ -30,24 +31,36 @@ function App() {
 
   const [, page, rawCode = ''] = path.split('/');
   const code = rawCode.toUpperCase();
-  useEffect(() => {
-    const title = code ? `Room ${code}` : page && TITLES[page];
-    document.title = title ? `${title} | Same Page` : 'Same Page';
-  }, [page, code]);
+  const phone = page === 'play';
 
   return (
-    <>
-      <header className="top">
-        <a href="/">Same Page</a>
-      </header>
-      {page === 'coach' && code ? <Coach key={code} code={code} go={go} /> : null}
-      {page === 'play' && code ? <Play key={code} code={code} /> : null}
-      {page === 'setup' && <Setup go={go} />}
-      {page === 'sessions' && <Sessions />}
-      {!code && !TITLES[page ?? ''] ? <Home go={go} /> : null}
-      {!code && <Footer />}
-    </>
+    <LanguageOf phone={phone}>
+      {(picker) => (
+        <>
+          <PageTitle page={page} code={code} />
+          <header className="top">
+            <a href={phone ? '/play' : '/'}>Same Page</a>
+            {picker}
+          </header>
+          {page === 'coach' && code ? <Coach key={code} code={code} go={go} /> : null}
+          {phone && (code ? <Play key={code} code={code} /> : <EnterCode go={go} />)}
+          {page === 'setup' && <Setup go={go} />}
+          {page === 'sessions' && <Sessions />}
+          {!code && !phone && !TITLES[page ?? ''] ? <Home go={go} /> : null}
+          {!code && !phone && <Footer />}
+        </>
+      )}
+    </LanguageOf>
   );
+}
+
+function PageTitle({ page = '', code }: { page: string | undefined; code: string }) {
+  const text = useText();
+  const title = code ? text.room(code) : page === 'play' ? text.enterCode : TITLES[page];
+  useEffect(() => {
+    document.title = title ? `${title} | Same Page` : 'Same Page';
+  }, [title]);
+  return null;
 }
 
 const root = document.getElementById('root');

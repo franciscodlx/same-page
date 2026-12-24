@@ -1,6 +1,6 @@
-import { OBJECTIVE_KINDS, type Evidence, type ObjectiveKind } from '@same-page/core';
+import { OBJECTIVE_KINDS, type Evidence, type Line, type ObjectiveKind } from '@same-page/core';
 import { type Opponent, type Scene } from '../domain/room';
-import { goldLine } from './scenes/build-scene';
+import { roundGold } from './scenes/build-scene';
 
 export const SCENES_PER_ROOM = 5;
 /** Two moments of one game this close, in seconds: the outcome of the first would tell the second. */
@@ -35,9 +35,10 @@ export interface LibraryView {
 /** What a coach may read while choosing. Never the outcome, the match or the opponent of a mixed set. */
 export interface SceneChoice {
   readonly id: string;
-  readonly title: string;
+  readonly title: Line;
   readonly gameClock: string;
-  readonly gold: string;
+  /** In hundreds, positive when our team is ahead. */
+  readonly gold: number;
 }
 
 export const idOf = (item: LibraryScene): string => item.scene.brief.id;
@@ -84,7 +85,7 @@ export const choiceOf = ({ scene: { brief }, gold }: LibraryScene): SceneChoice 
   id: brief.id,
   title: brief.title,
   gameClock: brief.gameClock,
-  gold: goldLine(gold),
+  gold: roundGold(gold),
 });
 
 /**

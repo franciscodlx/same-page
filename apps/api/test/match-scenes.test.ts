@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { placeAt, type Role } from '@same-page/core';
+import { en, placeAt, write, type Role } from '@same-page/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findMoments } from '../src/application/scenes/moments';
 import { inferRoles } from '../src/application/scenes/roles';
@@ -117,23 +117,23 @@ describe('scenes', () => {
   it('describe the moment with real numbers and nothing the feed lacks', async () => {
     const [dragon, baron] = await scenes();
     expect(dragon?.scene.brief).toMatchObject({
-      title: 'Dragon is about to spawn',
+      title: { fact: 'about_to_spawn', objective: 'dragon' },
       gameClock: '4:20',
       situation: [
-        'Dragon spawns in 40 seconds.',
-        'Dragons so far: 0 for us, 0 for them.',
-        'We are 300 gold ahead.',
-        'Towers taken: 1 by us, 0 by them.',
+        { fact: 'spawns_in', objective: 'dragon', seconds: 40 },
+        { fact: 'dragons', ours: 0, theirs: 0 },
+        { fact: 'gold', lead: 300 },
+        { fact: 'towers', ours: 1, theirs: 0 },
       ],
       spectator: true,
       mirrored: false,
     });
-    expect(dragon?.scene.outcome).toBe(
+    expect(dragon?.scene.outcome.map((line) => write(line, en)).join(' ')).toBe(
       '40 seconds later, 4 of Harbor Foxes and 4 of Granite Owls were in the pit or next to it. ' +
         'Harbor Foxes took Dragon at 5:20. Players lost by then: Harbor Foxes 0, Granite Owls 1.',
     );
     // Players must not learn from the text that someone is about to take it.
-    expect(baron?.scene.brief.situation[0]).toBe('Baron has been up for 4 minutes.');
+    expect(write(baron!.scene.brief.situation[0]!, en)).toBe('Baron has been up for 4 minutes.');
     for (const { scene } of [dragon!, baron!])
       expect(JSON.stringify(scene.brief)).not.toMatch(/vision|ward|wave|minion|last seen/i);
   });
@@ -153,7 +153,7 @@ describe('scenes', () => {
       (t) => ({ kind: 'dragon', due: 0, taken: { t, teamId: OWLS } }) as const,
     );
     const soul = scenesFromGame({ ...game, objectives: [...earlier, ...game.objectives] }, context())!;
-    const lines = soul.flatMap(({ scene }) => scene.brief.situation);
+    const lines = soul.flatMap(({ scene }) => scene.brief.situation.map((line) => write(line, en)));
     expect(lines).toContain('Dragons so far: 0 for us, 3 for them.');
     expect(lines).toContain('This one gives them the soul.');
   });
@@ -222,12 +222,17 @@ describe('the index', () => {
   it('fails clearly without a feed or an index', async () => {
     await expect(readGames(readFeed(join(dir, 'missing.zst')))).rejects.toThrow('ENOENT');
     expect(() => readSceneIndex(join(dir, 'nowhere'))).toThrow('pnpm scenes:build');
-    writeFileSync(join(dir, INDEX_FILE), '{"format":2,"team":"x","scenes":[]}');
+    writeFileSync(join(dir, INDEX_FILE), '{"format":3,"team":"x","scenes":[]}');
     expect(() => readSceneIndex(dir)).toThrow();
   });
 
-  it('stops on an index from before opponents were in it, and says what to run', () => {
-    const old = { team: 'Harbor Foxes', notice: '', scenes: [{ seriesId: '1', kind: 'dragon', scene: {} }] };
+  it('stops on an index from an earlier version, and says what to run', () => {
+    const old = {
+      format: 2,
+      team: 'Harbor Foxes',
+      notice: '',
+      scenes: [{ seriesId: '1', kind: 'dragon', scene: {} }],
+    };
     writeFileSync(join(dir, INDEX_FILE), JSON.stringify(old));
     expect(() => readSceneIndex(dir)).toThrow('pnpm scenes:build --team "Harbor Foxes"');
   });
@@ -276,7 +281,7 @@ describe('match scenes in a room', () => {
       expect(view.totalScenes).toBe(SCENES_PER_ROOM);
     }
     expect(views.every((view) => view.scene?.brief.mirrored)).toBe(true);
-    expect(reveal()?.match).toBe(
+    expect(en.match(reveal()!.match!)).toBe(
       'Harbor Foxes vs Granite Owls, game 1. Harbor Cup, 2030-01-01. Match data: GRID.',
     );
   });

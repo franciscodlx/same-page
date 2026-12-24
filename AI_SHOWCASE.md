@@ -66,3 +66,24 @@ A running log, written as the work happens. It says which tool did what, includi
 - **What was wrong before.** CI had failed on every push without running anything: a public repository cannot call the
   owner's private workflow hub. The workflow is now complete in this repository.
 - **How it was tested.** The image, hardened as in production, with 50 rooms and 300 simulated people at once.
+
+## Iteration 6: a language on each phone (2026-12-23)
+
+- **Tool:** a JetBrains Air session in WebStorm, running Claude (Opus 5.6). The agent worked with its own shell and file
+  tools. It also ran WebStorm's inspections on the 34 files it had changed or added, through the IDE's MCP server. They found
+  no defect: only notes about SQL without a data source, import style, fractional pixels, and an "await" that is not needed. It
+  did not use the debugger or refactorings.
+- **What was asked.** Read the status, show a plan before writing code, and build the iteration.
+- **What a person corrected.** The owner had the plan reviewed by a second Claude session, which suggested the corrections, and
+  sent them back. Players never saw how long their nickname is kept, because the notice was on a page they do not
+  visit. Korean needed its own fonts and line breaks. A room that is open during a deployment had to keep working, with a
+  test. And each game term needed a link to the page of Riot it comes from.
+- **What the correction about open rooms uncovered.** The plan only thought of the database. A phone also keeps the old web
+  app in memory, and would have gone blank with the new data. The agent rehearsed it: the published version with a room open, replaced by the new one
+  in the middle of a scene, with one phone that reloads and one that does not.
+- **What reading the sources caught.** From memory the agent would have written "Dragón Anciano". Riot's Latin American pages
+  say "Dragón Ancestral".
+- **What looking at the screens caught.** The agent looked at every phone screen in Korean at 320 px. No word was cut, but a
+  list repeated "no answer" for each player and a headline broke in the wrong place. In Spanish, a question asked
+  something else.
+- **Still to do by a person.** Someone who plays in Korean, and someone who plays in Spanish, have to read the texts.

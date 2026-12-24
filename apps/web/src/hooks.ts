@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, watchRoom, type RoomView } from './api';
+import { api, ApiError, Offline, watchRoom, type RoomView } from './api';
 
 interface Live<T> {
   readonly view: T | null;
-  readonly error: Error | null;
+  readonly error: ApiError | null;
   /** Server time minus this device's clock, so every countdown agrees. */
   readonly clockOffset: number;
   readonly accept: (view: T) => void;
@@ -11,7 +11,7 @@ interface Live<T> {
 
 /** `load` must be stable (useCallback). */
 export function useLiveRoom<T extends RoomView>(code: string, load: () => Promise<T>): Live<T> {
-  const [state, setState] = useState<{ view: T | null; error: Error | null; clockOffset: number }>({
+  const [state, setState] = useState<{ view: T | null; error: ApiError | null; clockOffset: number }>({
     view: null,
     error: null,
     clockOffset: 0,
@@ -63,7 +63,38 @@ export function useSecondsLeft(deadline: number | null, clockOffset: number): nu
   return deadline === null ? null : Math.max(0, Math.ceil((deadline - now - clockOffset) / 1000));
 }
 
-/** Runs one request at a time and keeps the message if it fails. */
+/** `text.errors` has the sentence for each code. */
+export const codeOf = (error: unknown): string =>
+  error instanceof ApiError ? error.code : error instanceof Offline ? 'offline' : 'internal';
+
+const RETRY_MS = 3000;
+
+/** Days the server keeps a session, `null` for no limit, `undefined` until it answers. It asks until it knows. */
+export function useKeepDays(): number | null | undefined {
+  const [keepDays, setKeepDays] = useState<number | null>();
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
+    const ask = () => {
+      api.about().then(
+        (about) => {
+          if (active) setKeepDays(about.keepDays);
+        },
+        () => {
+          if (active) timer = setTimeout(ask, RETRY_MS);
+        },
+      );
+    };
+    ask();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, []);
+  return keepDays;
+}
+
+/** Runs one request at a time and keeps the code of the problem if it fails. */
 export function useAction(): {
   busy: boolean;
   problem: string | null;
@@ -77,7 +108,7 @@ export function useAction(): {
     setProblem(null);
     action()
       .catch((error: unknown) => {
-        setProblem(error instanceof Error ? error.message : 'That did not work. Try again.');
+        setProblem(codeOf(error));
       })
       .finally(() => {
         setBusy(false);

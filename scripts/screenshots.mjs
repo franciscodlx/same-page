@@ -38,6 +38,15 @@ await wall.getByText('4 of 5 have answered').waitFor();
 await shot(wall, '04-scene');
 await phone.getByRole('radio', { name: 'Give dragon' }).check();
 await shot(phone, '05-phone-call');
+// The same phone in the other languages: only what it shows changes.
+for (const [language, name] of [
+  ['ko', '13-phone-korean'],
+  ['es', '14-phone-spanish'],
+]) {
+  await phone.locator('.language').selectOption(language);
+  await shot(phone, name);
+}
+await phone.locator('.language').selectOption('en');
 await press(phone, 'Next');
 await phone.getByRole('radio', { name: 'Top lane' }).check();
 await shot(phone, '06-phone-place');

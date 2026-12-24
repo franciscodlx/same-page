@@ -28,6 +28,7 @@ export default defineConfig({
         LOG_LEVEL: 'warn',
         STL_DATA_DIR: '',
         DB_PATH: `${synthetic}/practice/sessions.sqlite`,
+        KEEP_SESSIONS_DAYS: '30',
       },
     },
     {

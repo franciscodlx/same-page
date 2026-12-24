@@ -1,11 +1,17 @@
-import { FICTIONAL, headline, OBJECTIVE_NAMES, ROLE_NAMES } from '@same-page/core';
+import { en, FICTIONAL, headline, write, type Line, type SceneBrief } from '@same-page/core';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useState } from 'react';
 import { api, tokens, type CoachView, type SceneView } from '../api';
 import { Reveal, StatusBadge } from '../components/Reveal';
 import { SceneMap } from '../components/RiftMap';
-import { Countdown, Problem, ScreenTitle, Token } from '../components/ui';
+import { Countdown, errorText, Problem, ScreenTitle, Token } from '../components/ui';
 import { useAction, useLiveRoom } from '../hooks';
+
+const say = (line: Line) => write(line, en);
+const SOURCES: Record<SceneBrief['source'], string> = {
+  practice: 'Practice scene, fictional teams',
+  match: 'Real match, data by GRID. You see which one after the reveal.',
+};
 
 type Command = 'practice' | 'next' | 'reveal' | 'finish';
 interface Controls {
@@ -31,7 +37,7 @@ export function Coach({ code, go }: { code: string; go: (path: string, replace?:
     return (
       <main className="narrow">
         <h1>This room is not available</h1>
-        <p>{error.message}</p>
+        <p>{errorText(en, error.code)}</p>
         <a href="/">Open a new room</a>
       </main>
     );
@@ -40,7 +46,7 @@ export function Coach({ code, go }: { code: string; go: (path: string, replace?:
   const { scene } = view;
   return (
     <main className="coach">
-      <Problem message={problem} />
+      <Problem code={problem} />
       {view.phase === 'lobby' && (
         <Lobby
           view={view}
@@ -138,7 +144,7 @@ function Lobby({
           </p>
         )}
         <p>
-          Players scan the code or go to <strong>{location.host}</strong> and type it.
+          Players scan the code or go to <strong>{location.host}/play</strong> and type it.
         </p>
         {qr && <img src={qr} alt={`QR code that opens ${link}`} width="220" height="220" className="qr" />}
       </div>
@@ -149,13 +155,13 @@ function Lobby({
             <li key={seat.role} data-empty={seat.name === null}>
               <Token role={seat.role} />
               <span>
-                <strong>{ROLE_NAMES[seat.role]}</strong>
+                <strong>{en.roles[seat.role]}</strong>
                 <span className="note">{seat.name ?? 'Waiting'}</span>
               </span>
               {seat.name !== null && (
                 <button
                   className="quiet"
-                  aria-label={`Free the ${ROLE_NAMES[seat.role]} seat`}
+                  aria-label={`Free the ${en.roles[seat.role]} seat`}
                   disabled={busy}
                   onClick={() => {
                     onFree(seat.role);
@@ -212,13 +218,13 @@ function Answering({
         <p className="note">
           Scene {scene.number} of {view.totalScenes}, game clock {scene.brief.gameClock}
         </p>
-        <ScreenTitle>{scene.brief.title}</ScreenTitle>
+        <ScreenTitle>{say(scene.brief.title)}</ScreenTitle>
         <ul className="situation">
-          {scene.brief.situation.map((line) => (
-            <li key={line}>{line}</li>
+          {scene.brief.situation.map((line, i) => (
+            <li key={i}>{say(line)}</li>
           ))}
         </ul>
-        <p className="question">{scene.brief.question}</p>
+        <p className="question">{say(scene.brief.question)}</p>
         <Countdown deadline={scene.deadline} clockOffset={clockOffset} />
         <p role="status">
           {all
@@ -231,7 +237,7 @@ function Answering({
             return (
               <li key={role} data-done={done}>
                 <Token role={role} />
-                {ROLE_NAMES[role]}
+                {en.roles[role]}
                 <span className="note">{done ? 'Answered' : 'Thinking'}</span>
               </li>
             );
@@ -248,7 +254,7 @@ function Answering({
             {all ? 'Reveal the answers' : 'Reveal without waiting'}
           </button>
         </div>
-        <p className="note">{scene.brief.source}</p>
+        <p className="note">{SOURCES[scene.brief.source]}</p>
       </div>
     </div>
   );
@@ -275,8 +281,8 @@ function Review({ view }: { view: CoachView }) {
           <li key={item.brief.id}>
             <StatusBadge status={item.alignment.status} />
             <div>
-              <h2>{item.brief.title}</h2>
-              <p>{headline(item.alignment, item.brief.options)}</p>
+              <h2>{say(item.brief.title)}</h2>
+              <p>{headline(item.alignment, item.brief.options, en)}</p>
               <p className="note">
                 Scene {item.number}, game clock {item.brief.gameClock}. {item.alignment.missedReads} of{' '}
                 {item.alignment.reads.length} placed a teammate wrong.
@@ -304,7 +310,7 @@ function FollowUp({ view }: { view: CoachView }) {
   return (
     <div className="follow-up">
       <a className="button" href={`/setup?${query}`}>
-        Prepare more {OBJECTIVE_NAMES[first.kind]} scenes
+        Prepare more {en.objectives[first.kind]} scenes
       </a>
       <p className="note">
         After you have talked about it, play new scenes of the same objective. Past sessions puts both side by

@@ -25,6 +25,9 @@ and update `docs/STATUS.md` when an iteration ends.
   written on it.
 - **Public demo (ADR 0010).** Fictional teams only. A new endpoint goes behind the limits, and stored personal text must
   go away with the session.
+- **Languages (ADR 0011).** The server sends facts or codes, never a sentence of its own. Phone texts live in
+  `packages/core/src/text`, one file per language; practice scenes carry their three versions and never reach the web app
+  before they open. Korean and Spanish game terms are Riot's, with the source in the ADR. The coach's screen is in English.
 - **Accessible first.** Native controls, named places instead of free taps, never colour alone, reduced motion, no time
   limit as an option. Every new screen goes into the axe test, on desktop and phone.
 - **Layers.** core ← domain ← application ← (infrastructure | presentation) ← main. ESLint enforces it.

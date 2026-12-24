@@ -1,4 +1,4 @@
-import { ROLES } from '@same-page/core';
+import { LANGS, ROLES, TEXTS, write } from '@same-page/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_ROOMS,
@@ -93,12 +93,17 @@ describe('blind answers', () => {
 });
 
 describe('scenes nobody has opened', () => {
-  it('are in no view: not in the lobby, not during another scene, not at the end', () => {
+  it('are in no view and no language: not in the lobby, not during another scene, not at the end', () => {
     const top = join('top');
     service.fillWithPractice(code, coach);
     const texts = practiceScenes
       .scenes()
-      .map(({ scene: { brief, outcome } }) => [brief.id, brief.title, ...brief.situation, outcome]);
+      .map(({ scene: { brief, outcome } }) => [
+        brief.id,
+        ...LANGS.flatMap((lang) =>
+          [brief.title, ...brief.situation, ...outcome].map((line) => write(line, TEXTS[lang])),
+        ),
+      ]);
     const views = () =>
       [service.look(code), service.player(code, top), service.coach(code, coach)].map((v) =>
         JSON.stringify(v),
@@ -113,7 +118,7 @@ describe('scenes nobody has opened', () => {
     expect(service.look(code).totalScenes).toBe(5);
     expectOnly(0);
     service.next(code, coach);
-    expect(service.coach(code, coach).scene?.brief.title).toBe(texts[0]?.[1]);
+    expect(service.coach(code, coach).scene?.brief.title).toMatchObject({ en: texts[0]?.[1] });
     expectOnly(1);
     service.reveal(code, coach);
     expectOnly(1);

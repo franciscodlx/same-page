@@ -1,9 +1,10 @@
 import {
-  OBJECTIVE_NAMES,
   placeAt,
   proximity,
   ROLES,
   type Actor,
+  type Fact,
+  type Line,
   type ObjectiveKind,
   type Role,
   type ZoneId,
@@ -40,10 +41,9 @@ const OUR_HALF: readonly ZoneId[] = ['our_base', 'our_top_jungle', 'our_bot_jung
 /** Tokens at the very edge would be cut by the frame of the map. */
 const EDGE = 2.5;
 
-/** Fixed sentences with real numbers. Nothing about vision or minion waves: the feed has neither. */
+/** Facts with real numbers, never sentences. Nothing about vision or minion waves: the feed has neither. */
 export function buildScene({ game, moment, ours, theirs, event, opponent, id }: SceneInput): Scene {
   const { objective, frame } = moment;
-  const name = OBJECTIVE_NAMES[objective.kind];
   const pit = PITS[objective.kind];
   const place = (id: string, at: Frame): Point =>
     toMap(at.positions.get(id) ?? game.bounds.min, game, ours.team.side);
@@ -70,22 +70,21 @@ export function buildScene({ game, moment, ours, theirs, event, opponent, id }: 
     opponent,
     brief: {
       id,
-      title: titleOf(moment, name),
+      title: titleOf(moment),
       gameClock: clock(frame.t),
-      situation: situation(game, moment, ours.team, theirs.team, name),
-      question: `What do we do with the next ${LEAD_SECONDS} seconds?`,
-      options: [
-        { id: 'contest', label: `Set up and contest ${name}` },
-        { id: 'trade', label: `Give ${name}, take something elsewhere` },
-        { id: 'hold', label: `Give ${name}, defend or reset` },
-      ],
+      situation: situation(game, moment, ours.team, theirs.team),
+      question: { fact: 'next_seconds', seconds: LEAD_SECONDS },
+      options: (['contest', 'trade', 'hold'] as const).map((id) => ({
+        id,
+        label: { fact: id, objective: objective.kind },
+      })),
       actors: [...actors('ours', ours), ...actors('theirs', theirs)],
-      source: 'Real match, data by GRID. You see which one after the reveal.',
+      source: 'match',
       spectator: true,
       mirrored: ours.team.side === 'red',
     },
-    outcome: outcome(game, moment, ours.team, theirs.team, name, near(ours), near(theirs)),
-    match: `${ours.team.name} vs ${theirs.team.name}, game ${game.gameNumber}. ${event}. Match data: GRID.`,
+    outcome: outcome(game, moment, ours.team, theirs.team, near(ours), near(theirs)),
+    match: { ours: ours.team.name, theirs: theirs.team.name, game: game.gameNumber, event },
     practice,
   };
 }
@@ -116,20 +115,20 @@ function practiceAnswer(spot: ZoneId, pit: ZoneId): PracticeAnswer {
   return { call, spot, confidence: 'unsure' };
 }
 
-function titleOf({ objective, frame }: Moment, name: string): string {
-  return objective.due > frame.t ? `${name} is about to spawn` : `${name} is up`;
-}
+const titleOf = ({ objective, frame }: Moment): Fact => ({
+  fact: objective.due > frame.t ? 'about_to_spawn' : 'is_up',
+  objective: objective.kind,
+});
 
 function situation(
   game: GameTimeline,
   { objective, frame }: Moment,
   ours: TimelineTeam,
   theirs: TimelineTeam,
-  name: string,
-): string[] {
+): Fact[] {
   const wait = Math.round(objective.due - frame.t);
-  const lines = [
-    wait > 0 ? `${name} spawns in ${plural(wait, 'second')}.` : `${name} has been up for ${duration(-wait)}.`,
+  const facts: Fact[] = [
+    { fact: wait > 0 ? 'spawns_in' : 'up_for', objective: objective.kind, seconds: Math.abs(wait) },
   ];
   if (objective.kind === 'dragon') {
     const taken = (team: TimelineTeam) =>
@@ -137,36 +136,33 @@ function situation(
         (o) => o.kind === 'dragon' && o.taken && o.taken.t <= frame.t && o.taken.teamId === team.id,
       ).length;
     const [we, they] = [taken(ours), taken(theirs)];
-    lines.push(`Dragons so far: ${we} for us, ${they} for them.`);
-    if (we === 3) lines.push('This one gives us the soul.');
-    if (they === 3) lines.push('This one gives them the soul.');
+    facts.push({ fact: 'dragons', ours: we, theirs: they });
+    if (we === 3) facts.push({ fact: 'soul', side: 'ours' });
+    if (they === 3) facts.push({ fact: 'soul', side: 'theirs' });
   }
-  lines.push(goldLine(goldLead(frame, ours.id, theirs.id)));
+  facts.push({ fact: 'gold', lead: roundGold(goldLead(frame, ours.id, theirs.id)) });
   const fallen = (lostBy: Side) =>
     game.towers.filter((tower) => tower.t <= frame.t && tower.lostBy === lostBy).length;
-  lines.push(`Towers taken: ${fallen(theirs.side)} by us, ${fallen(ours.side)} by them.`);
-  return lines;
+  facts.push({ fact: 'towers', ours: fallen(theirs.side), theirs: fallen(ours.side) });
+  return facts;
 }
 
 /** Positive when our team has earned more. */
 export const goldLead = (frame: Frame, ours: string, theirs: string): number =>
   (frame.gold.get(ours) ?? 0) - (frame.gold.get(theirs) ?? 0);
 
-export function goldLine(difference: number): string {
-  const rounded = Math.round(Math.abs(difference) / 100) * 100;
-  if (rounded === 0) return 'Gold is even.';
-  return `We are ${rounded.toLocaleString('en-US')} gold ${difference > 0 ? 'ahead' : 'behind'}.`;
-}
+/** Hundreds are what a coach reads. The sign goes with the number, so half a hundred rounds the same both ways. */
+export const roundGold = (difference: number): number =>
+  Math.sign(difference) * Math.round(Math.abs(difference) / 100) * 100 || 0;
 
 function outcome(
   game: GameTimeline,
   { objective, frame }: Moment,
   ours: TimelineTeam,
   theirs: TimelineTeam,
-  name: string,
   oursNear: number,
   theirsNear: number,
-): string {
+): Line[] {
   const taken = objective.taken;
   if (!taken) throw new Error('A moment always has a taken objective');
   const until = Math.max(taken.t, frame.t + LEAD_SECONDS);
@@ -176,17 +172,18 @@ function outcome(
   const towers = (team: TimelineTeam) =>
     game.towers.filter((tower) => during(tower.t) && tower.lostBy !== team.side).length;
   const taker = taken.teamId === ours.id ? ours : theirs;
-  const lines = [
-    `${LEAD_SECONDS} seconds later, ${oursNear} of ${ours.name} and ${theirsNear} of ${theirs.name} were in the pit or next to it.`,
-    `${taker.name} took ${name} at ${clock(taken.t)}.`,
-    `Players lost by then: ${ours.name} ${deaths(ours)}, ${theirs.name} ${deaths(theirs)}.`,
+  const each = (count: (team: TimelineTeam) => number) => ({
+    ours: { team: ours.name, count: count(ours) },
+    theirs: { team: theirs.name, count: count(theirs) },
+  });
+  return [
+    { fact: 'near', seconds: LEAD_SECONDS, ...each((team) => (team === ours ? oursNear : theirsNear)) },
+    { fact: 'took', team: taker.name, objective: objective.kind, gameClock: clock(taken.t) },
+    { fact: 'losses', ...each(deaths) },
+    ...[ours, theirs].flatMap((team): Line[] =>
+      towers(team) > 0 ? [{ fact: 'more_towers', team: team.name, count: towers(team) }] : [],
+    ),
   ];
-  for (const team of [ours, theirs])
-    if (towers(team) > 0) lines.push(`${team.name} also took ${plural(towers(team), 'tower')}.`);
-  return lines.join(' ');
 }
 
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
-const duration = (seconds: number) =>
-  seconds < 60 ? plural(seconds, 'second') : plural(Math.floor(seconds / 60), 'minute');
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t) % 60).padStart(2, '0')}`;

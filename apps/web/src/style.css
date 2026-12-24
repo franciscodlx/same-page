@@ -25,6 +25,15 @@ body {
     system-ui,
     sans-serif;
 }
+/* Archivo has no Hangul. These come with the phones and computers people have: Apple, Windows, Android and Linux. */
+body:lang(ko) {
+  font-family:
+    'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', system-ui, sans-serif;
+  /* Korean breaks between words, and only inside one that is wider than the screen. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
 h1,
 h2 {
   text-wrap: balance;
@@ -36,6 +45,11 @@ h1 {
   font-stretch: 112%;
   line-height: 1.1;
   letter-spacing: -0.015em;
+}
+h1:lang(ko) {
+  font-stretch: normal;
+  letter-spacing: normal;
+  line-height: 1.3;
 }
 h1:focus {
   outline: none;
@@ -73,6 +87,11 @@ ol {
 }
 
 .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   padding: 0.9rem clamp(1rem, 4vw, 3rem);
 }
 .top a {

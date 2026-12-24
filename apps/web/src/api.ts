@@ -7,30 +7,21 @@ export type { LibraryView, SceneChoice };
 export type { CoachView, PlayerView, RoomView };
 export type { ReviewItem, SceneView, SeatView } from '../../api/src/application/views';
 
-const MESSAGES: Record<string, string> = {
-  room_not_found: 'There is no room with that code. Check it with your coach.',
-  not_allowed: 'This device has no access to this room. Join again with the room code.',
-  seat_taken: 'Someone already took that role. Pick another one or ask your coach to free it.',
-  need_two_players: 'You need at least two players, or fill the empty seats with practice teammates.',
-  too_late: 'Time was up before your answer arrived.',
-  no_open_scene: 'This scene is already closed.',
-  not_in_scene: 'You joined during this scene. You play from the next one.',
-  room_finished: 'This session has ended.',
-  unknown_scene: 'The scene library changed. Reload this page and choose again.',
-  too_many_requests: 'Too many requests from this network. Wait a few minutes and try again.',
-  too_many_rooms: 'Too many rooms are open right now. Try again in a few minutes.',
-};
+/** The server then sends facts. Without it, it answers as the version before iteration 6 (ADR 0011). */
+const FORMAT = { 'x-same-page-format': '2' };
 
 export interface SceneFilter {
   readonly opponentId?: string | undefined;
   readonly kind?: ObjectiveKind | undefined;
 }
 
+/** What the server refused, as a code. Each screen says it in its language. */
 export class ApiError extends Error {
   constructor(readonly code: string) {
-    super(MESSAGES[code] ?? 'That did not work. Try again.');
+    super(code);
   }
 }
+export class Offline extends Error {}
 
 async function call<T>(method: string, path: string, token?: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -38,13 +29,14 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
     response = await fetch(`/api${path}`, {
       method,
       headers: {
+        ...FORMAT,
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
-    throw new Error('No connection to the room. Check the network and try again.');
+    throw new Offline();
   }
   const data = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) throw new ApiError(data.error ?? 'internal');

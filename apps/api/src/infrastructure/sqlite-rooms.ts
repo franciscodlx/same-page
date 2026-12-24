@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { type RoomRepository } from '../application/ports';
 import { alignmentOf, sceneOf, type Room } from '../domain/room';
+import { readRoom } from './saved-room';
 import { isInsideRepository } from './repository-path';
 
 export type DataKind = 'practice' | 'match';
@@ -63,7 +64,7 @@ export class SqliteRooms implements RoomRepository {
 
   find(code: string): Room | undefined {
     const row = this.db.prepare('SELECT room FROM rooms WHERE code = ?').get(code);
-    return row ? (JSON.parse(String(row['room'])) as Room) : undefined;
+    return row ? readRoom(String(row['room'])) : undefined;
   }
 
   save(room: Room): void {

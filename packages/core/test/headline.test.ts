@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { headline, shortHeadline, type Alignment } from '../src/index';
+import { en, headline, shortHeadline, TEXTS, type Alignment } from '../src/index';
 
 const options = [
-  { id: 'a', label: 'Contest' },
-  { id: 'b', label: 'Trade' },
+  { id: 'a', label: { en: 'Contest', ko: '싸움', es: 'Disputar' } },
+  { id: 'b', label: { en: 'Trade', ko: '교환', es: 'Cambiar' } },
 ];
 const base: Alignment = {
   status: 'together',
@@ -43,7 +43,7 @@ describe('headline', () => {
     ],
     ['All 5 said “gone”', { calls: [{ call: 'gone', roles: ['top'] }] }],
   ])('%s', (text, over) => {
-    expect(headline({ ...base, ...over }, options)).toBe(text);
+    expect(headline({ ...base, ...over }, options, en)).toBe(text);
   });
 });
 
@@ -54,15 +54,27 @@ describe('shortHeadline', () => {
       { call: 'b', roles: ['jungle'] },
       { call: 'c', roles: ['support'] },
     ] as const;
-    expect(shortHeadline({ ...base, status: 'split', calls }, options)).toBe(
+    expect(shortHeadline({ ...base, status: 'split', calls }, options, en)).toBe(
       'Three different calls, 3 to 1 to 1',
     );
   });
 
   it('is the full sentence when there is one call or too few answers', () => {
-    expect(shortHeadline(base, options)).toBe('All 5 said “Contest”');
-    expect(shortHeadline({ ...base, status: 'incomplete', answered: 2 }, options)).toBe(
+    expect(shortHeadline(base, options, en)).toBe('All 5 said “Contest”');
+    expect(shortHeadline({ ...base, status: 'incomplete', answered: 2 }, options, en)).toBe(
       'Only 2 of 5 answered',
     );
+  });
+
+  it('is written in the language of the phone', () => {
+    expect(shortHeadline(base, options, TEXTS.ko)).toBe('5명 모두 “싸움”');
+    expect(shortHeadline(base, options, TEXTS.es)).toBe('Los 5 dijeron «Disputar»');
+    const calls = [
+      { call: 'a', roles: ['top', 'mid'] },
+      { call: 'b', roles: ['bot'] },
+    ] as const;
+    const split = { ...base, status: 'split', calls } as const;
+    expect(shortHeadline(split, options, TEXTS.ko)).toBe('판단이 2가지로 갈림, 2 대 1');
+    expect(shortHeadline(split, options, TEXTS.es)).toBe('Dos decisiones distintas, 2 a 1');
   });
 });

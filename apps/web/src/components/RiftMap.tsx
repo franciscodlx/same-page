@@ -1,6 +1,5 @@
 import {
   placeAt,
-  ROLE_NAMES,
   ROLES,
   spreadOut,
   ZONE_IDS,
@@ -11,6 +10,7 @@ import {
   type SceneBrief,
   type ZoneId,
 } from '@same-page/core';
+import { useText } from '../language';
 import { Token } from './ui';
 
 /** Our own schematic of a three-lane map. No game artwork is used. */
@@ -36,6 +36,7 @@ const READABLE_GAP = 7;
 const place = (x: number, y: number) => ({ left: `${x}%`, top: `${y}%` });
 
 function Actors({ actors, faded = false }: { actors: readonly Actor[]; faded?: boolean }) {
+  const text = useText();
   return (
     <div className="actors" data-faded={faded} aria-hidden="true">
       {spreadOut(actors, READABLE_GAP).map((actor) => (
@@ -46,7 +47,9 @@ function Actors({ actors, faded = false }: { actors: readonly Actor[]; faded?: b
           style={place(actor.x, actor.y)}
         >
           <Token role={actor.role} theirs={actor.side === 'theirs'} />
-          {!faded && actor.lastSeenSecondsAgo !== undefined && <small>{actor.lastSeenSecondsAgo}s ago</small>}
+          {!faded && actor.lastSeenSecondsAgo !== undefined && (
+            <small>{text.ago(actor.lastSeenSecondsAgo)}</small>
+          )}
         </span>
       ))}
     </div>
@@ -55,17 +58,19 @@ function Actors({ actors, faded = false }: { actors: readonly Actor[]; faded?: b
 
 /** What a coach needs to know to trust the picture. Shown wherever the map is. */
 export function MapNotes({ brief, positions = false }: { brief: SceneBrief; positions?: boolean }) {
+  const text = useText();
   const seesAll = positions && brief.spectator;
   if (!brief.mirrored && !seesAll) return null;
   return (
     <div className="map-notes">
-      {brief.mirrored && <p>Your team played red side. Map mirrored so your base is bottom left.</p>}
-      {seesAll && <p>Spectator view: players in the match did not see all of this.</p>}
+      {brief.mirrored && <p>{text.mirrored}</p>}
+      {seesAll && <p>{text.spectator}</p>}
     </div>
   );
 }
 
 export function SceneMap({ brief }: { brief: SceneBrief }) {
+  const text = useText();
   const { actors } = brief;
   return (
     <figure className="map-figure">
@@ -76,18 +81,18 @@ export function SceneMap({ brief }: { brief: SceneBrief }) {
       </div>
       <figcaption>
         <span>
-          <i className="key key-ours" /> Us
+          <i className="key key-ours" /> {text.us}
         </span>
         <span>
-          <i className="key key-theirs" /> Them
+          <i className="key key-theirs" /> {text.them}
         </span>
         {!brief.spectator && (
           <span>
-            <i className="key key-unseen" /> Last seen
+            <i className="key key-unseen" /> {text.lastSeen}
           </span>
         )}
         <details>
-          <summary>Positions as text</summary>
+          <summary>{text.positions}</summary>
           <PositionList actors={actors} />
         </details>
       </figcaption>
@@ -96,13 +101,12 @@ export function SceneMap({ brief }: { brief: SceneBrief }) {
 }
 
 function PositionList({ actors }: { actors: readonly Actor[] }) {
+  const text = useText();
   return (
     <ul>
       {actors.map((actor) => (
         <li key={actor.side + actor.role}>
-          {actor.side === 'ours' ? 'Our' : 'Their'} {ROLE_NAMES[actor.role].toLowerCase()}:{' '}
-          {ZONES[placeAt(actor.x, actor.y)].name}
-          {actor.lastSeenSecondsAgo !== undefined && `, last seen ${actor.lastSeenSecondsAgo} seconds ago`}
+          {text.position(actor.side, actor.role, placeAt(actor.x, actor.y), actor.lastSeenSecondsAgo)}
         </li>
       ))}
     </ul>
@@ -118,6 +122,7 @@ interface PlacePickerProps {
 
 /** Native radio buttons laid over the map: touch, arrow keys and screen readers all work. */
 export function PlacePicker({ legend, brief, value, onChange }: PlacePickerProps) {
+  const text = useText();
   return (
     <fieldset className="place-picker">
       <legend className="visually-hidden">{legend}</legend>
@@ -136,12 +141,12 @@ export function PlacePicker({ legend, brief, value, onChange }: PlacePickerProps
                 onChange(id);
               }}
             />
-            <span className="visually-hidden">{ZONES[id].name}</span>
+            <span className="visually-hidden">{text.zones[id]}</span>
           </label>
         ))}
       </div>
       <p className="chosen-place" aria-hidden="true">
-        {value ? ZONES[value].name : 'Tap a circle on the map'}
+        {value ? text.zones[value] : text.tapCircle}
       </p>
     </fieldset>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { ROLE_NAMES, type Role } from '@same-page/core';
+import { type Role, type Text } from '@same-page/core';
 import { useSecondsLeft } from '../hooks';
+import { useText } from '../language';
 
 /** Moves focus to the heading when the screen changes, so keyboard and screen reader users follow along. */
 export function ScreenTitle({ children, className }: { children: ReactNode; className?: string }) {
@@ -16,32 +17,38 @@ export function ScreenTitle({ children, className }: { children: ReactNode; clas
   );
 }
 
-export function Problem({ message }: { message: string | null }) {
+export const errorText = ({ errors }: Text, code: string): string =>
+  code in errors ? errors[code as keyof typeof errors] : errors.internal;
+
+export function Problem({ code }: { code: string | null }) {
+  const text = useText();
   return (
     <div role="alert" className="problem">
-      {message}
+      {code && errorText(text, code)}
     </div>
   );
 }
 
+/** The same letters on every phone and on the shared screen, so people can point at one in any language. */
 export function Token({ role, theirs = false }: { role: Role; theirs?: boolean }) {
   return (
     <span className={`token ${theirs ? 'token-theirs' : `token-${role}`}`} aria-hidden="true">
-      {ROLE_NAMES[role].charAt(0)}
+      {role.charAt(0).toUpperCase()}
     </span>
   );
 }
 
 export function Countdown({ deadline, clockOffset }: { deadline: number | null; clockOffset: number }) {
+  const text = useText();
   const left = useSecondsLeft(deadline, clockOffset);
-  if (left === null) return <p className="countdown countdown-off">No time limit</p>;
+  if (left === null) return <p className="countdown countdown-off">{text.noTimeLimit}</p>;
   return (
     <>
       <p className="countdown" data-low={left <= 10} role="timer">
-        {left === 0 ? 'Time is up' : `${left} s`}
+        {left === 0 ? text.timeUp : text.seconds(left)}
       </p>
       <p className="visually-hidden" role="status">
-        {left === 0 ? 'Time is up' : left <= 10 ? '10 seconds left' : ''}
+        {left === 0 ? text.timeUp : left <= 10 ? text.tenLeft : ''}
       </p>
     </>
   );

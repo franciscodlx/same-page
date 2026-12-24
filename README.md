@@ -87,11 +87,24 @@ pnpm build
 pnpm --filter @same-page/api start
 ```
 
-Run `pnpm scenes:build` again if you built the scenes before iteration 3: the server stops and says so. Sessions played
+Run `pnpm scenes:build` again if you built the scenes before iteration 6: the server stops and says so. Sessions played
 with real scenes contain licensed data, so they are saved next to those scenes, never in this repository.
 
 Each room gets five scenes, from different series when there are enough. How they are chosen, and why a red side map is mirrored, is in
 [ADR 0007](docs/adr/0007-moments-roles-and-the-mirrored-map.md). Without `STL_DATA_DIR` you get the practice scenes.
+
+### A language on each phone
+
+In one room, each phone can be in English, Korean or Latin American Spanish. It starts in the language of the browser, and
+the player can change it at any moment. Calls are compared by what was chosen, so a split means the same in any language. The
+coach's screen is in English ([ADR 0011](docs/adr/0011-a-language-on-each-phone.md)).
+
+| English                                                                   | 한국어                                                               | Español                                                                |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![The question on a phone in English](docs/screenshots/05-phone-call.png) | ![The same question in Korean](docs/screenshots/13-phone-korean.png) | ![The same question in Spanish](docs/screenshots/14-phone-spanish.png) |
+
+**Nobody who plays in Korean or Spanish has checked these texts yet.** An AI agent wrote them, with the names Riot uses on its Korean and Latin
+American pages. The decision lists the source of each one, and the terms that have none.
 
 ## Checks
 
@@ -106,7 +119,8 @@ Each room gets five scenes, from different series when there are enough. How the
 ## Architecture
 
 ```
-packages/core        Pure rules: places on the map, pairing, alignment, review order. No dependencies.
+packages/core        Pure rules: places on the map, pairing, alignment, review order, and the texts in each language.
+                     No dependencies.
 apps/api/src
   domain             The room: seats, rounds, blind answers, deadlines
   application        Use cases, ports, the scene library, the views each person may see, and scenes from a match
@@ -135,7 +149,7 @@ registered participants only, so it is never stored here ([ADR 0005](docs/adr/00
       sessions stored in SQLite
 - [x] **4. Trend.** The same objective weeks later: is the team closer than before?
 - [ ] **5. Reasons.** Players add one line or a voice note, and a model groups why they disagreed. Optional
-- [ ] **6. Languages.** Phones in English, Korean and Spanish at the same time
+- [x] **6. Languages.** Phones in English, Korean and Spanish at the same time
 - [x] **7. Production.** Container, homelab deployment, limits, load test
 - [ ] **8. Submission.** Video, methodology, JetBrains workflow story
 

@@ -96,7 +96,7 @@ test('a wrong code says what to do', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Room code').fill('zzzzz');
   await page.getByRole('button', { name: 'Join the room' }).click();
-  await expect(page.getByRole('alert')).toHaveText(
+  await expect(page.getByRole('alert').filter({ hasText: /./ })).toHaveText(
     'There is no room with that code. Check it with your coach.',
   );
 });

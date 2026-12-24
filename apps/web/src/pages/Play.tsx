@@ -1,10 +1,22 @@
-import { ROLE_NAMES, ROLES, type Answer, type Role, type ZoneId } from '@same-page/core';
+import { ROLES, write, type Answer, type Role, type ZoneId } from '@same-page/core';
 import { useCallback, useState } from 'react';
-import { ApiError, api, tokens, type PlayerView, type RoomView, type SceneView } from '../api';
+import { api, tokens, type PlayerView, type RoomView, type SceneView } from '../api';
+import { CodeForm } from '../components/CodeForm';
 import { Reveal } from '../components/Reveal';
 import { PlacePicker, SceneMap } from '../components/RiftMap';
-import { Countdown, Problem, ScreenTitle, Token } from '../components/ui';
-import { useAction, useLiveRoom, useSecondsLeft } from '../hooks';
+import { Countdown, errorText, Problem, ScreenTitle, Token } from '../components/ui';
+import { useAction, useKeepDays, useLiveRoom, useSecondsLeft } from '../hooks';
+import { useText } from '../language';
+
+/** /play without a code: the address on the shared screen, for whoever cannot scan. */
+export function EnterCode({ go }: { go: (path: string) => void }) {
+  return (
+    <main className="phone">
+      <ScreenTitle>{useText().enterCode}</ScreenTitle>
+      <CodeForm go={go} />
+    </main>
+  );
+}
 
 export function Play({ code }: { code: string }) {
   const [token, setToken] = useState(() => tokens.get('player', code));
@@ -32,19 +44,22 @@ export function Play({ code }: { code: string }) {
 }
 
 function Join({ code, onJoined }: { code: string; onJoined: (token: string) => void }) {
+  const text = useText();
+  const keepDays = useKeepDays();
   const load = useCallback(() => api.look(code), [code]);
   const { view, error } = useLiveRoom<RoomView>(code, load);
   const [name, setName] = useState('');
   const [role, setRole] = useState<Role | null>(null);
   const { busy, problem, run } = useAction();
-  if (error) return <Gone message={error.message} />;
-  if (!view) return <main aria-busy="true" />;
+  if (error) return <Gone code={error.code} />;
+  // Nobody types a name before reading how long it is kept.
+  if (!view || keepDays === undefined) return <main aria-busy="true" />;
   const free = (r: Role) => view.seats.some((seat) => seat.role === r && seat.name === null);
 
   return (
     <main className="phone">
-      <ScreenTitle>Join room {code}</ScreenTitle>
-      <Problem message={problem} />
+      <ScreenTitle>{text.joinRoom(code)}</ScreenTitle>
+      <Problem code={problem} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -54,9 +69,10 @@ function Join({ code, onJoined }: { code: string; onJoined: (token: string) => v
           });
         }}
       >
-        <label htmlFor="name">Your name or nickname</label>
+        <label htmlFor="name">{text.nickname}</label>
         <input
           id="name"
+          aria-describedby="keeps"
           required
           maxLength={24}
           autoComplete="nickname"
@@ -65,8 +81,11 @@ function Join({ code, onJoined }: { code: string; onJoined: (token: string) => v
             setName(event.target.value);
           }}
         />
+        <p id="keeps" className="note">
+          {text.keeps(keepDays)}
+        </p>
         <fieldset className="choices">
-          <legend>Your role</legend>
+          <legend>{text.yourRole}</legend>
           {ROLES.map((r) => (
             <label key={r} className="choice">
               <input
@@ -80,45 +99,47 @@ function Join({ code, onJoined }: { code: string; onJoined: (token: string) => v
                 }}
               />
               <Token role={r} />
-              {ROLE_NAMES[r]}
-              {!free(r) && <span className="note">Taken</span>}
+              {text.roles[r]}
+              {!free(r) && <span className="note">{text.taken}</span>}
             </label>
           ))}
         </fieldset>
         <button className="primary wide" disabled={busy}>
-          Take my seat
+          {text.takeSeat}
         </button>
       </form>
     </main>
   );
 }
 
-function Gone({ message }: { message: string }) {
+function Gone({ code }: { code: string }) {
+  const text = useText();
   return (
     <main className="phone">
-      <h1>This room is not available</h1>
-      <p>{message}</p>
-      <a href="/">Go to the start</a>
+      <h1>{text.notAvailable}</h1>
+      <p>{errorText(text, code)}</p>
+      <a href="/play">{text.otherCode}</a>
     </main>
   );
 }
 
 function Seat({ code, token, onLost }: { code: string; token: string; onLost: () => void }) {
+  const text = useText();
   const load = useCallback(() => api.player(code, token), [code, token]);
   const { view, error, clockOffset, accept } = useLiveRoom<PlayerView>(code, load);
   if (error) {
-    if (error instanceof ApiError && error.code === 'not_allowed') {
+    if (error.code === 'not_allowed') {
       return (
         <main className="phone">
-          <h1>Your seat was freed</h1>
-          <p>Your coach opened this seat again. Take it back or pick another role.</p>
+          <h1>{text.seatFreed}</h1>
+          <p>{text.seatFreedHelp}</p>
           <button className="primary wide" onClick={onLost}>
-            Choose a seat
+            {text.chooseSeat}
           </button>
         </main>
       );
     }
-    return <Gone message={error.message} />;
+    return <Gone code={error.code} />;
   }
   if (!view) return <main aria-busy="true" />;
   const { scene, role } = view;
@@ -127,18 +148,18 @@ function Seat({ code, token, onLost }: { code: string; token: string; onLost: ()
   return (
     <main className="phone">
       <p className="me">
-        <Token role={role} /> You are {ROLE_NAMES[role]}
+        <Token role={role} /> {text.youAre(role)}
       </p>
       {view.phase === 'lobby' && (
         <>
-          <ScreenTitle>You are in</ScreenTitle>
-          <p>The first scene appears here when your coach starts. Answer on your own, without talking.</p>
+          <ScreenTitle>{text.seated}</ScreenTitle>
+          <p>{text.seatedHelp}</p>
         </>
       )}
       {view.phase === 'answering' && scene && !inScene && (
         <>
-          <ScreenTitle>You are in the next scene</ScreenTitle>
-          <p>Your team is answering one now. You play from the next one.</p>
+          <ScreenTitle>{text.late}</ScreenTitle>
+          <p>{text.lateHelp}</p>
         </>
       )}
       {view.phase === 'answering' && scene && inScene && (
@@ -155,8 +176,8 @@ function Seat({ code, token, onLost }: { code: string; token: string; onLost: ()
       {view.phase === 'revealed' && scene && <Reveal key={scene.number} scene={scene} />}
       {view.phase === 'finished' && (
         <>
-          <ScreenTitle>That was the last scene</ScreenTitle>
-          <p>Look at the shared screen: your coach has the scenes worth talking about.</p>
+          <ScreenTitle>{text.over}</ScreenTitle>
+          <p>{text.overHelp}</p>
         </>
       )}
     </main>
@@ -172,6 +193,7 @@ interface FlowProps {
 type Step = 'call' | 'spot' | 'teammate' | 'confidence' | 'done';
 
 function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
+  const text = useText();
   const [step, setStep] = useState<Step>(view.myAnswer ? 'done' : 'call');
   const [call, setCall] = useState<string | null>(view.myAnswer?.call ?? null);
   const [spot, setSpot] = useState<ZoneId | null>(view.myAnswer?.spot ?? null);
@@ -181,16 +203,13 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
   const { brief } = scene;
   const teammate = view.teammate;
   const teammateSeat = view.seats.find((seat) => seat.role === teammate);
-  const teammateName =
-    teammate && teammateSeat && !teammateSeat.practice && teammateSeat.name
-      ? `${teammateSeat.name} (${ROLE_NAMES[teammate]})`
-      : teammate && `your ${ROLE_NAMES[teammate].toLowerCase()}`;
+  const teammateName = teammateSeat && !teammateSeat.practice ? teammateSeat.name : null;
 
   if (step === 'done') {
     return (
       <>
-        <ScreenTitle key="done">Answer sent</ScreenTitle>
-        <p>Keep it to yourself until your coach reveals the scene.</p>
+        <ScreenTitle key="done">{text.sent}</ScreenTitle>
+        <p>{text.sentHelp}</p>
         <Countdown deadline={scene.deadline} clockOffset={clockOffset} />
         {left !== 0 && (
           <button
@@ -198,7 +217,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
               setStep('call');
             }}
           >
-            Change my answer
+            {text.change}
           </button>
         )}
       </>
@@ -207,12 +226,8 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
   if (left === 0) {
     return (
       <>
-        <ScreenTitle key="late">Time is up</ScreenTitle>
-        <p>
-          {view.myAnswer
-            ? 'Your last answer sent is the one that counts.'
-            : 'This scene counts as not answered. The next one is a fresh start.'}
-        </p>
+        <ScreenTitle key="late">{text.timeUp}</ScreenTitle>
+        <p>{view.myAnswer ? text.lastCounts : text.notAnswered}</p>
       </>
     );
   }
@@ -230,14 +245,14 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
       <Countdown deadline={scene.deadline} clockOffset={clockOffset} />
       {step === 'call' && (
         <>
-          <ScreenTitle key="call">{brief.question}</ScreenTitle>
+          <ScreenTitle key="call">{write(brief.question, text)}</ScreenTitle>
           <ul className="situation">
-            {brief.situation.map((line) => (
-              <li key={line}>{line}</li>
+            {brief.situation.map((line, i) => (
+              <li key={i}>{write(line, text)}</li>
             ))}
           </ul>
           <fieldset className="choices">
-            <legend className="visually-hidden">{brief.question}</legend>
+            <legend className="visually-hidden">{write(brief.question, text)}</legend>
             {brief.options.map((option) => (
               <label key={option.id} className="choice">
                 <input
@@ -248,7 +263,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
                     setCall(option.id);
                   }}
                 />
-                {option.label}
+                {write(option.label, text)}
               </label>
             ))}
           </fieldset>
@@ -259,7 +274,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
               setStep('spot');
             }}
           >
-            Next
+            {text.next}
           </button>
           <SceneMap brief={brief} />
         </>
@@ -267,7 +282,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
       {step === 'spot' && (
         <PlaceStep
           key="spot"
-          title="Where do you go?"
+          title={text.whereYou}
           scene={scene}
           value={spot}
           onChange={setSpot}
@@ -279,10 +294,10 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
           }}
         />
       )}
-      {step === 'teammate' && teammateName && (
+      {step === 'teammate' && teammate && (
         <PlaceStep
           key="teammate"
-          title={`Where will ${teammateName} go?`}
+          title={text.whereTeammate(teammateName, teammate)}
           scene={scene}
           value={teammateSpot}
           onChange={setTeammateSpot}
@@ -296,8 +311,8 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
       )}
       {step === 'confidence' && (
         <>
-          <ScreenTitle key="confidence">How sure are you of the call?</ScreenTitle>
-          <Problem message={problem} />
+          <ScreenTitle key="confidence">{text.howSure}</ScreenTitle>
+          <Problem code={problem} />
           <div className="stack">
             <button
               className="primary wide"
@@ -306,7 +321,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
                 finish('sure');
               }}
             >
-              Sure, send it
+              {text.sure}
             </button>
             <button
               className="wide"
@@ -315,7 +330,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
                 finish('unsure');
               }}
             >
-              Not sure, send it
+              {text.unsure}
             </button>
             <button
               className="quiet"
@@ -323,7 +338,7 @@ function AnswerFlow({ view, scene, clockOffset, send }: FlowProps) {
                 setStep('teammate');
               }}
             >
-              Back
+              {text.back}
             </button>
           </div>
         </>
@@ -342,14 +357,15 @@ interface PlaceStepProps {
 }
 
 function PlaceStep({ title, scene, value, onChange, onBack, onNext }: PlaceStepProps) {
+  const text = useText();
   return (
     <>
       <ScreenTitle>{title}</ScreenTitle>
       <PlacePicker legend={title} brief={scene.brief} value={value} onChange={onChange} />
       <div className="two">
-        <button onClick={onBack}>Back</button>
+        <button onClick={onBack}>{text.back}</button>
         <button className="primary" disabled={!value} onClick={onNext}>
-          Next
+          {text.next}
         </button>
       </div>
     </>

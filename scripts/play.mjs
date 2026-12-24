@@ -23,6 +23,8 @@ async function call(address, method, path, token, body) {
     method,
     headers: {
       'x-forwarded-for': address,
+      // Like the web app: facts instead of English sentences (ADR 0011).
+      'x-same-page-format': '2',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(body ? { 'content-type': 'application/json' } : {}),
     },

@@ -4,6 +4,8 @@ import {
   type Alignment,
   type Answer,
   type Answers,
+  type Line,
+  type MatchLabel,
   type ObjectiveKind,
   type Role,
   type SceneBrief,
@@ -28,8 +30,8 @@ export interface SeatView {
 export interface RevealView {
   readonly answers: Answers;
   readonly alignment: Alignment;
-  readonly outcome: string;
-  readonly match: string | null;
+  readonly outcome: readonly Line[];
+  readonly match: MatchLabel | null;
 }
 
 export interface SceneView {
