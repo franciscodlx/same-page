@@ -157,6 +157,25 @@ button:disabled {
   padding: 0.75rem 1rem;
 }
 
+/* Out of the page also when empty, or its gap would come and go. */
+.reconnecting {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  translate: -50%;
+}
+.reconnecting:not(:empty) {
+  padding: 0.15rem 1rem 0.25rem;
+  border-radius: 0 0 0.5rem 0.5rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* Role tokens: a letter as well as a colour, never colour alone */
 .token {
   display: inline-grid;
@@ -258,6 +277,17 @@ button:disabled {
   border-radius: 0.25rem;
   padding: 0 0.3rem;
   font-size: 0.75rem;
+}
+.actor small[data-side='above'] {
+  inset: auto auto 100%;
+}
+.actor small[data-side='right'],
+.actor small[data-side='left'] {
+  inset: 50% auto auto 100%;
+  translate: 0 -50%;
+}
+.actor small[data-side='left'] {
+  inset: 50% 100% auto auto;
 }
 .actor[data-unseen='true'] .token {
   border-style: dashed;

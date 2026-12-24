@@ -1,11 +1,16 @@
 import { type PlayedSession } from '@same-page/core';
 import { api, tokens, type CoachView } from './api';
+import { passes } from './connection';
 
-/** There are no accounts: these are the sessions whose coach token is in this browser (ADR 0008). Newest first. */
+/**
+ * There are no accounts: these are the sessions whose coach token is in this browser (ADR 0008). Newest first.
+ * It fails while the server is away: a list with sessions missing would look like all there is.
+ */
 export async function finishedHere(): Promise<CoachView[]> {
   const views = await Promise.allSettled(
     tokens.coachCodes().map((code) => api.coach(code, tokens.get('coach', code) ?? '')),
   );
+  for (const view of views) if (view.status === 'rejected' && passes(view.reason)) throw view.reason;
   return views
     .flatMap((view) => (view.status === 'fulfilled' ? [view.value] : []))
     .filter((view) => view.phase === 'finished' && view.review.length > 0)

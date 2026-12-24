@@ -1,12 +1,6 @@
 import { LANGS, ROLES, TEXTS, write } from '@same-page/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  MAX_ROOMS,
-  NotAllowed,
-  ROOM_TTL_MS,
-  RoomNotFound,
-  TooManyRooms,
-} from '../src/application/room-service';
+import { NotAllowed, ROOM_TTL_MS, RoomNotFound, TooManyRooms } from '../src/application/room-service';
 import { GRACE_MS } from '../src/domain/room';
 import { practiceScenes } from '../src/infrastructure/practice-scenes';
 import { contest, makeService } from './support';
@@ -204,7 +198,9 @@ describe('access', () => {
 
 describe('housekeeping', () => {
   it('limits rooms and forgets old ones', () => {
-    for (let i = 1; i < MAX_ROOMS; i++) service.create({ secondsPerScene: null });
+    ({ service, clock } = makeService(undefined, undefined, { maxRooms: 3 }));
+    ({ code } = service.create({ secondsPerScene: null }));
+    for (let i = 1; i < 3; i++) service.create({ secondsPerScene: null });
     expect(() => service.create({ secondsPerScene: null })).toThrow(TooManyRooms);
     clock.time += ROOM_TTL_MS + 1;
     service.create({ secondsPerScene: null });

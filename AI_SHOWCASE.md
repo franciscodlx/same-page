@@ -90,3 +90,18 @@ A running log, written as the work happens. It says which tool did what, includi
 - **What a review in a real browser caught.** After the commit, a second Claude session, in a terminal, played a room with the three languages in the
   owner's browser. On a wide window, the map on a player's screen shrank to 8 px at the reveal. The bug was there since
   iteration 1: every test used the size of a phone. It wrote the test that fails, and then the fix.
+
+## Iteration 8, part 1: verification in a real browser (2026-12-24)
+
+- **Tool:** a JetBrains Air session in WebStorm, running Claude (Opus 5.6). The agent worked with its own shell and file tools,
+  and with the Claude in Chrome extension in the owner's browser. It did not use WebStorm's inspections, debugger or refactorings.
+- **What was asked.** Read the status, show a plan before touching code, and check everything a judge could do.
+- **What reading the code caught.** The plan listed a bug nobody had seen: after a 502 from the tunnel, a browser stops
+  reconnecting an event stream. Every open screen would have frozen in the next deployment.
+- **What a person decided.** The owner made that bug the priority, and set the rules: wait longer each time, keep the last view,
+  say it in the phone's language, and do not insist when the room does not exist. They also saw that CI was red, because a test
+  created 2000 rooms, and asked to make the limit configurable instead of raising the timeout.
+- **What looking at the screens caught.** A sentence that said "everyone" when someone had not answered, a marker over a
+  label on a narrow phone, and a message that moved the page.
+- **What went wrong.** The first test for that last one passed without the fix, because it measured a button that sticks to the
+  window. It was rewritten until it failed. The agent's own tunnel also left streams open, which looked like a bug of the app.

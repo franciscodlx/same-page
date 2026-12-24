@@ -149,6 +149,7 @@ export const en = {
   noTimeLimit: 'No time limit',
   seconds: (left: number) => `${left} s`,
   tenLeft: '10 seconds left',
+  reconnecting: 'Reconnecting…',
 
   us: 'Us',
   them: 'Them',
@@ -167,7 +168,11 @@ export const en = {
   didNotAnswer: (missing: readonly Role[]) =>
     missing.map((role) => `${roles[role]} did not answer.`).join(' '),
   expectations: 'Where they expected each other',
-  allRight: 'Everyone placed their teammate right.',
+  /** Someone who did not answer was not placed, and placed nobody. */
+  allRight: (reads: number, participants: number) =>
+    reads === participants
+      ? 'Everyone placed their teammate right.'
+      : `${reads} of ${reads} placed their teammate right.`,
   misread: (reader: Role, teammate: Role, expected: ZoneId, actual: ZoneId) =>
     `${roles[reader]} expected ${roles[teammate]} at ${zones[expected]}, but ${roles[teammate]} chose ${zones[actual]}.`,
   whatHappened: 'What the team in this match did',

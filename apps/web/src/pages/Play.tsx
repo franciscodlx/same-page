@@ -4,8 +4,8 @@ import { api, tokens, type PlayerView, type RoomView, type SceneView } from '../
 import { CodeForm } from '../components/CodeForm';
 import { Reveal } from '../components/Reveal';
 import { PlacePicker, SceneMap } from '../components/RiftMap';
-import { Countdown, errorText, Problem, ScreenTitle, Token } from '../components/ui';
-import { useAction, useKeepDays, useLiveRoom, useSecondsLeft } from '../hooks';
+import { Countdown, errorText, Problem, Reconnecting, ScreenTitle, Token, Waiting } from '../components/ui';
+import { useAction, useLiveRoom, useLoaded, useSecondsLeft } from '../hooks';
 import { useText } from '../language';
 
 /** /play without a code: the address on the shared screen, for whoever cannot scan. */
@@ -45,19 +45,22 @@ export function Play({ code }: { code: string }) {
 
 function Join({ code, onJoined }: { code: string; onJoined: (token: string) => void }) {
   const text = useText();
-  const keepDays = useKeepDays();
+  const about = useLoaded(api.about);
+  const keepDays = about.value?.keepDays;
   const load = useCallback(() => api.look(code), [code]);
-  const { view, error } = useLiveRoom<RoomView>(code, load);
+  const { view, error, ...live } = useLiveRoom<RoomView>(code, load);
+  const reconnecting = live.reconnecting || about.reconnecting;
   const [name, setName] = useState('');
   const [role, setRole] = useState<Role | null>(null);
   const { busy, problem, run } = useAction();
   if (error) return <Gone code={error.code} />;
   // Nobody types a name before reading how long it is kept.
-  if (!view || keepDays === undefined) return <main aria-busy="true" />;
+  if (!view || keepDays === undefined) return <Waiting reconnecting={reconnecting} />;
   const free = (r: Role) => view.seats.some((seat) => seat.role === r && seat.name === null);
 
   return (
     <main className="phone">
+      <Reconnecting on={reconnecting} />
       <ScreenTitle>{text.joinRoom(code)}</ScreenTitle>
       <Problem code={problem} />
       <form
@@ -126,7 +129,7 @@ function Gone({ code }: { code: string }) {
 function Seat({ code, token, onLost }: { code: string; token: string; onLost: () => void }) {
   const text = useText();
   const load = useCallback(() => api.player(code, token), [code, token]);
-  const { view, error, clockOffset, accept } = useLiveRoom<PlayerView>(code, load);
+  const { view, error, reconnecting, clockOffset, accept } = useLiveRoom<PlayerView>(code, load);
   if (error) {
     if (error.code === 'not_allowed') {
       return (
@@ -141,12 +144,13 @@ function Seat({ code, token, onLost }: { code: string; token: string; onLost: ()
     }
     return <Gone code={error.code} />;
   }
-  if (!view) return <main aria-busy="true" />;
+  if (!view) return <Waiting reconnecting={reconnecting} />;
   const { scene, role } = view;
   const inScene = scene?.participants.includes(role) ?? false;
 
   return (
     <main className="phone">
+      <Reconnecting on={reconnecting} />
       <p className="me">
         <Token role={role} /> {text.youAre(role)}
       </p>

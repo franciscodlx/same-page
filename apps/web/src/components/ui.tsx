@@ -29,6 +29,25 @@ export function Problem({ code }: { code: string | null }) {
   );
 }
 
+/** Over the page, so nothing moves under a finger. The region is always there, or screen readers would miss it. */
+export function Reconnecting({ on }: { on: boolean }) {
+  const text = useText();
+  return (
+    <div role="status" className="reconnecting">
+      {on && text.reconnecting}
+    </div>
+  );
+}
+
+/** Nothing to show yet. */
+export function Waiting({ reconnecting }: { reconnecting: boolean }) {
+  return (
+    <main aria-busy={!reconnecting}>
+      <Reconnecting on={reconnecting} />
+    </main>
+  );
+}
+
 /** The same letters on every phone and on the shared screen, so people can point at one in any language. */
 export function Token({ role, theirs = false }: { role: Role; theirs?: boolean }) {
   return (

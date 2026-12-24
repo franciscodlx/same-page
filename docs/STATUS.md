@@ -2,7 +2,7 @@
 
 For whoever continues, a person or an agent, in any tool. Update it at the end of every iteration.
 
-**Last update:** 2026-12-23, after iteration 6.
+**Last update:** 2026-12-24, in iteration 8, after the local verification.
 
 ## Where things are
 
@@ -14,11 +14,11 @@ For whoever continues, a person or an agent, in any tool. Update it at the end o
 | 4. Trend          | Done  | Claude Code, terminal     |
 | 7. Production     | Done  | Claude Code, terminal     |
 | 6. Languages      | Done  | JetBrains Air in WebStorm |
-| **8. Submission** | Next  |                           |
+| **8. Submission** | Half  | JetBrains Air in WebStorm |
 | 5. Reasons        | Maybe | Optional, needs a model   |
 
-The public demo is at <https://samepage.franciscodlx.dev>. It runs the version from before iteration 6 until the owner
-deploys again.
+The public demo is at <https://samepage.franciscodlx.dev>. It runs iteration 6 without
+the last fixes, until the owner deploys again.
 
 ## Next: iteration 8, verification and submission
 
@@ -26,14 +26,19 @@ The brief is [ITERATION-8.md](ITERATION-8.md).
 
 Goal: everything Devpost asks for, before **2027-01-12 11:00 PT**.
 
+- **Part 1, local: done.** Results and fixes in [VERIFICATION.md](VERIFICATION.md). Screens now reconnect by themselves
+  (ADR 0012).
+- **Then the owner commits, pushes and deploys.**
+- **Then:** the public check of part 1, with a restart if the owner agrees, and all of part 2.
 - The video, the final text, "Additional info", the methodology and the story of the JetBrains workflow.
 - Something to show: one room with three phones in three languages, and the reveal.
 - Iteration 5 only if the submission is ready with days to spare.
 
 ## Waiting for the owner
 
-- Deploy iteration 6: `pnpm deploy:homelab`. Rooms that are open go on (ADR 0011). A day later,
-  `apps/api/src/presentation/older-screens.ts` can be removed.
+- Commit, push and `pnpm deploy:homelab`. A phone that is open during this deployment still has the old web app, so it may need
+  one reload. From the next one on, it reconnects. `apps/api/src/presentation/older-screens.ts` can be removed a day after
+  iteration 6 was deployed.
 - Someone who plays in Korean and someone who plays in Spanish, to read the texts. In Korean, ask first about the role
   names (상단 or 탑). ADR 0011 lists the terms without a source.
 - WebStorm's **Inspect Code** and **debugger**, on real code, and a note in `AI_SHOWCASE.md` about what they found. In

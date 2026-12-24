@@ -47,6 +47,7 @@ const everything = (text: Text): readonly (readonly [name: string, words: string
     joinRoom: [text.joinRoom('1')],
     keeps: [text.keeps(null), text.keeps(1), text.keeps(30)],
     youAre: ROLES.map(text.youAre),
+    allRight: [text.allRight(5, 5), text.allRight(3, 5)],
     didNotAnswer: [text.didNotAnswer(['top']), text.didNotAnswer(ROLES)],
     whereTeammate: ROLES.flatMap((role) => [
       text.whereTeammate(null, role),
@@ -115,6 +116,19 @@ describe('texts', () => {
     expect(TEXTS.en.keeps(1)).toContain('1 day,');
     expect(TEXTS.es.keeps(1)).toContain('1 día,');
     for (const lang of LANGS) expect(TEXTS[lang].keeps(null)).not.toMatch(/\d|null/);
+  });
+
+  it('say everyone was right only when everyone could be checked', () => {
+    expect(LANGS.map((lang) => TEXTS[lang].allRight(5, 5))).toEqual([
+      'Everyone placed their teammate right.',
+      '모두 팀원의 위치를 맞게 예상했습니다.',
+      'Todos ubicaron bien a su compañero.',
+    ]);
+    expect(LANGS.map((lang) => TEXTS[lang].allRight(3, 5))).toEqual([
+      '3 of 3 placed their teammate right.',
+      '3명 중 3명이 팀원의 위치를 맞게 예상했습니다.',
+      'Ubicaron bien a su compañero: 3 de 3.',
+    ]);
   });
 
   it('name each place, role and status differently', () => {

@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, Offline, watchRoom, type RoomView } from './api';
+import { ApiError, Offline, type RoomView } from './api';
+import { followRoom, keepTrying } from './connection';
 
 interface Live<T> {
+  /** The last one that arrived, also while reconnecting. */
   readonly view: T | null;
+  /** A final answer: there is no such room, or no access to it. */
   readonly error: ApiError | null;
+  readonly reconnecting: boolean;
   /** Server time minus this device's clock, so every countdown agrees. */
   readonly clockOffset: number;
   readonly accept: (view: T) => void;
@@ -11,9 +15,10 @@ interface Live<T> {
 
 /** `load` must be stable (useCallback). */
 export function useLiveRoom<T extends RoomView>(code: string, load: () => Promise<T>): Live<T> {
-  const [state, setState] = useState<{ view: T | null; error: ApiError | null; clockOffset: number }>({
+  const [state, setState] = useState<Omit<Live<T>, 'accept'>>({
     view: null,
     error: null,
+    reconnecting: false,
     clockOffset: 0,
   });
 
@@ -22,29 +27,28 @@ export function useLiveRoom<T extends RoomView>(code: string, load: () => Promis
     setState((old) =>
       old.view && old.view.serverNow > view.serverNow
         ? old
-        : { view, error: null, clockOffset: view.serverNow - Date.now() },
+        : { ...old, view, error: null, clockOffset: view.serverNow - Date.now() },
     );
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const refresh = () => {
-      load().then(
-        (view) => {
-          if (active) accept(view);
+  useEffect(
+    () =>
+      keepTrying(
+        (attempt) =>
+          followRoom(code, load, attempt, (view, connected) => {
+            accept(view);
+            if (connected) setState((old) => ({ ...old, reconnecting: false }));
+          }),
+        (error, reconnecting) => {
+          setState((old) => ({
+            ...old,
+            reconnecting,
+            error: !reconnecting && error instanceof ApiError ? error : null,
+          }));
         },
-        (error: unknown) => {
-          if (active && error instanceof ApiError) setState((old) => ({ ...old, error }));
-        },
-      );
-    };
-    refresh();
-    const stop = watchRoom(code, refresh);
-    return () => {
-      active = false;
-      stop();
-    };
-  }, [code, load, accept]);
+      ),
+    [code, load, accept],
+  );
 
   return { ...state, accept };
 }
@@ -67,31 +71,26 @@ export function useSecondsLeft(deadline: number | null, clockOffset: number): nu
 export const codeOf = (error: unknown): string =>
   error instanceof ApiError ? error.code : error instanceof Offline ? 'offline' : 'internal';
 
-const RETRY_MS = 3000;
-
-/** Days the server keeps a session, `null` for no limit, `undefined` until it answers. It asks until it knows. */
-export function useKeepDays(): number | null | undefined {
-  const [keepDays, setKeepDays] = useState<number | null>();
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let active = true;
-    const ask = () => {
-      api.about().then(
-        (about) => {
-          if (active) setKeepDays(about.keepDays);
+/** Loads something once, however long the server takes to come back. `load` must be stable. */
+export function useLoaded<T>(load: () => Promise<T>): { value: T | undefined; reconnecting: boolean } {
+  const [state, setState] = useState<{ value: T | undefined; reconnecting: boolean }>({
+    value: undefined,
+    reconnecting: false,
+  });
+  useEffect(
+    () =>
+      keepTrying(
+        async ({ signal }) => {
+          const value = await load();
+          if (!signal.aborted) setState({ value, reconnecting: false });
         },
-        () => {
-          if (active) timer = setTimeout(ask, RETRY_MS);
+        (_, reconnecting) => {
+          setState((old) => ({ ...old, reconnecting }));
         },
-      );
-    };
-    ask();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, []);
-  return keepDays;
+      ),
+    [load],
+  );
+  return state;
 }
 
 /** Runs one request at a time and keeps the code of the problem if it fails. */

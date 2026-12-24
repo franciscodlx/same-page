@@ -1,9 +1,10 @@
 import { en } from '@same-page/core';
-import { useKeepDays } from '../hooks';
+import { api } from '../api';
+import { useLoaded } from '../hooks';
 
 /** What we keep and for how long, and the notice Riot Games asks fan projects to show. */
 export function Footer() {
-  const keepDays = useKeepDays();
+  const keepDays = useLoaded(api.about).value?.keepDays;
   return (
     <footer>
       {keepDays !== undefined && <p>{en.keeps(keepDays)} No account, no tracking.</p>}

@@ -23,6 +23,8 @@ export class ApiError extends Error {
 }
 export class Offline extends Error {}
 
+const PATIENCE_MS = 10_000;
+
 async function call<T>(method: string, path: string, token?: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
@@ -34,12 +36,17 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      // A question can be asked again. A change may have arrived, so it is never cut short.
+      ...(method === 'GET' ? { signal: AbortSignal.timeout(PATIENCE_MS) } : {}),
     });
   } catch {
     throw new Offline();
   }
-  const data = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) throw new ApiError(data.error ?? 'internal');
+  if (response.status === 204) return undefined as T;
+  // A proxy answers with a page of its own, and a restart can cut an answer in half.
+  const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!response.ok) throw new ApiError(data?.error ?? 'internal');
+  if (data === null) throw new Offline();
   return data;
 }
 
@@ -65,15 +72,8 @@ export const api = {
     call<PlayerView>('PUT', `/rooms/${code}/answer`, token, answer),
 };
 
-/** Calls `onChange` on every (re)connection too, so nothing is missed while the phone slept. */
-export function watchRoom(code: string, onChange: () => void): () => void {
-  const source = new EventSource(`/api/rooms/${code}/events`);
-  source.addEventListener('open', onChange);
-  source.addEventListener('changed', onChange);
-  return () => {
-    source.close();
-  };
-}
+/** It only says that something changed. `followRoom` closes it on any error and opens the next one. */
+export const openStream = (code: string): EventSource => new EventSource(`/api/rooms/${code}/events`);
 
 const key = (kind: 'coach' | 'player', code: string) => `same-page:${kind}:${code}`;
 export const tokens = {

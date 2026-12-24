@@ -34,6 +34,18 @@ const cutText = (page: Page) =>
       const clip = parent.closest('.map')?.getBoundingClientRect() ?? { left: 0, right: innerWidth };
       if (left < clip.left - 0.5 || right > clip.right + 0.5) cut.push(node.textContent);
     }
+    // A label on the map can also be under the marker of someone else.
+    const labels = [...document.querySelectorAll<HTMLElement>('.actor small')];
+    const markers = [...document.querySelectorAll<HTMLElement>('.actor .token')];
+    for (const label of labels) {
+      const a = label.getBoundingClientRect();
+      const covered = markers.some((marker) => {
+        const b = marker.getBoundingClientRect();
+        // One pixel of a round border may touch it.
+        return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      });
+      if (covered) cut.push(`covered: ${label.textContent}`);
+    }
     // A closed select cuts its text without telling anyone.
     for (const select of document.querySelectorAll('select'))
       if (select.scrollWidth > select.clientWidth) cut.push(select.value);

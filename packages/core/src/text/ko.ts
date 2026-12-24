@@ -140,6 +140,7 @@ export const ko: Text = {
   noTimeLimit: '시간제한 없음',
   seconds: (left) => `${left}초`,
   tenLeft: '10초 남았습니다',
+  reconnecting: '다시 연결하는 중…',
 
   us: '아군',
   them: '적',
@@ -157,7 +158,10 @@ export const ko: Text = {
   sureConflict: '확신한 선수들의 판단이 서로 다릅니다. 여기부터 이야기하세요.',
   didNotAnswer: (missing) => `답변 없음: ${missing.map((role) => roles[role]).join(', ')}.`,
   expectations: '서로 예상한 위치',
-  allRight: '모두 팀원의 위치를 맞게 예상했습니다.',
+  allRight: (reads, participants) =>
+    reads === participants
+      ? '모두 팀원의 위치를 맞게 예상했습니다.'
+      : `${reads}명 중 ${reads}명이 팀원의 위치를 맞게 예상했습니다.`,
   misread: (reader, teammate, expected, actual) =>
     `${roles[reader]}의 예상: ${roles[teammate]} → ${zones[expected]}. 실제 선택: ${zones[actual]}.`,
   whatHappened: '이 경기에서 실제 팀이 한 선택',

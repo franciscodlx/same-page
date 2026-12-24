@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, tokens, type CoachView, type SceneView } from '../api';
 import { Reveal, StatusBadge } from '../components/Reveal';
 import { SceneMap } from '../components/RiftMap';
-import { Countdown, errorText, Problem, ScreenTitle, Token } from '../components/ui';
+import { Countdown, errorText, Problem, Reconnecting, ScreenTitle, Token, Waiting } from '../components/ui';
 import { useAction, useLiveRoom } from '../hooks';
 
 const say = (line: Line) => write(line, en);
@@ -22,7 +22,7 @@ interface Controls {
 export function Coach({ code, go }: { code: string; go: (path: string, replace?: boolean) => void }) {
   const token = tokens.get('coach', code) ?? '';
   const load = useCallback(() => api.coach(code, token), [code, token]);
-  const { view, error, clockOffset, accept } = useLiveRoom<CoachView>(code, load);
+  const { view, error, reconnecting, clockOffset, accept } = useLiveRoom<CoachView>(code, load);
   const { busy, problem, run } = useAction();
   const controls: Controls = {
     busy,
@@ -42,10 +42,11 @@ export function Coach({ code, go }: { code: string; go: (path: string, replace?:
       </main>
     );
   }
-  if (!view) return <main aria-busy="true" />;
+  if (!view) return <Waiting reconnecting={reconnecting} />;
   const { scene } = view;
   return (
     <main className="coach">
+      <Reconnecting on={reconnecting} />
       <Problem code={problem} />
       {view.phase === 'lobby' && (
         <Lobby

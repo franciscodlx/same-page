@@ -1,18 +1,15 @@
 import { FICTIONAL } from '@same-page/core';
-import { useEffect, useState } from 'react';
 import { type CoachView } from '../api';
 import { Trend } from '../components/Trend';
-import { ScreenTitle } from '../components/ui';
+import { ScreenTitle, Waiting } from '../components/ui';
 import { finishedHere, playedSession } from '../history';
+import { useLoaded } from '../hooks';
 
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function Sessions() {
-  const [sessions, setSessions] = useState<readonly CoachView[] | null>(null);
-  useEffect(() => {
-    void finishedHere().then(setSessions);
-  }, []);
-  if (!sessions) return <main aria-busy="true" />;
+  const { value: sessions, reconnecting } = useLoaded(finishedHere);
+  if (!sessions) return <Waiting reconnecting={reconnecting} />;
 
   return (
     <main className="history">

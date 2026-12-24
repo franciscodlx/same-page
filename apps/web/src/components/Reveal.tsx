@@ -87,7 +87,7 @@ function Reads({ alignment }: { alignment: Alignment }) {
     <section>
       <h2>{text.expectations}</h2>
       {misses.length === 0 ? (
-        <p>{text.allRight}</p>
+        <p>{text.allRight(alignment.reads.length, alignment.participants)}</p>
       ) : (
         <ul className="misses-list">
           {misses.map((read) => (

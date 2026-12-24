@@ -1,4 +1,5 @@
 import {
+  labelSide,
   placeAt,
   ROLES,
   spreadOut,
@@ -37,9 +38,10 @@ const place = (x: number, y: number) => ({ left: `${x}%`, top: `${y}%` });
 
 function Actors({ actors, faded = false }: { actors: readonly Actor[]; faded?: boolean }) {
   const text = useText();
+  const markers = spreadOut(actors, READABLE_GAP);
   return (
     <div className="actors" data-faded={faded} aria-hidden="true">
-      {spreadOut(actors, READABLE_GAP).map((actor) => (
+      {markers.map((actor) => (
         <span
           key={actor.side + actor.role}
           className="actor"
@@ -48,7 +50,7 @@ function Actors({ actors, faded = false }: { actors: readonly Actor[]; faded?: b
         >
           <Token role={actor.role} theirs={actor.side === 'theirs'} />
           {!faded && actor.lastSeenSecondsAgo !== undefined && (
-            <small>{text.ago(actor.lastSeenSecondsAgo)}</small>
+            <small data-side={labelSide(actor, markers)}>{text.ago(actor.lastSeenSecondsAgo)}</small>
           )}
         </span>
       ))}

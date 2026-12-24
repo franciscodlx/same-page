@@ -13,7 +13,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MAX_ROOMS, NotAllowed, ROOM_TTL_MS, RoomNotFound } from '../src/application/room-service';
+import {
+  NotAllowed,
+  ROOM_TTL_MS,
+  RoomNotFound,
+  TooManyRooms,
+  type RoomServiceDeps,
+} from '../src/application/room-service';
 import { practiceScenes } from '../src/infrastructure/practice-scenes';
 import { fromRepository } from '../src/infrastructure/repository-path';
 import { defaultDatabase, SqliteRooms } from '../src/infrastructure/sqlite-rooms';
@@ -30,10 +36,10 @@ afterEach(() => {
 });
 
 /** A server that starts on the same file. `close` is the server going down. */
-function start(keepDays: number | null = null) {
+function start(options: Pick<RoomServiceDeps, 'keepDays' | 'maxRooms'> = {}) {
   const rooms = SqliteRooms.open(path, 'practice');
   return {
-    ...makeService(practiceScenes, rooms, keepDays),
+    ...makeService(practiceScenes, rooms, options),
     close: () => {
       rooms.close();
     },
@@ -128,9 +134,10 @@ describe('finished sessions', () => {
   });
 
   it('do not count towards the limit of open rooms', () => {
-    const { service, close } = start();
+    const { service, close } = start({ maxRooms: 3 });
     playOne(service);
-    for (let i = 0; i < MAX_ROOMS; i++) service.create({ secondsPerScene: null });
+    for (let i = 0; i < 3; i++) service.create({ secondsPerScene: null });
+    expect(() => service.create({ secondsPerScene: null })).toThrow(TooManyRooms);
     close();
   });
 
@@ -155,7 +162,7 @@ describe('finished sessions', () => {
       [30, false],
       [null, true],
     ] as const) {
-      const { service, clock, close } = start(keepDays);
+      const { service, clock, close } = start({ keepDays });
       const { code, coachToken } = playOne(service);
       clock.time += 29 * 24 * 60 * 60 * 1000;
       service.prune();

@@ -11,7 +11,8 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { api, tokens, type LibraryView, type SceneChoice, type SceneFilter } from '../api';
 import { TimePerScene, useTimePerScene } from '../components/TimePerScene';
-import { Problem, ScreenTitle } from '../components/ui';
+import { Problem, Reconnecting, ScreenTitle, Waiting } from '../components/ui';
+import { keepTrying } from '../connection';
 import { playedScenes } from '../history';
 import { codeOf, useAction } from '../hooks';
 
@@ -52,9 +53,9 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
   const time = useTimePerScene();
   const { busy, problem, run } = useAction();
   const [loadProblem, setLoadProblem] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
-    let active = true;
     const load = async () => {
       const history = await playedScenes();
       const [view, suggested] = await Promise.all([
@@ -63,9 +64,12 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
       ]);
       return { history, view, suggested };
     };
-    load().then(
-      ({ history, view, suggested }) => {
-        if (!active) return;
+    return keepTrying(
+      async ({ signal }) => {
+        const { history, view, suggested } = await load();
+        if (signal.aborted) return;
+        setReconnecting(false);
+        setLoadProblem(null);
         // A link from an old session can name an opponent or objective the library no longer has.
         if (filter.opponentId && !view.opponents.some(({ id }) => id === filter.opponentId)) {
           setFilter({ kind: filter.kind });
@@ -79,15 +83,12 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
         setLibrary(view);
         setScenes(suggested);
         setSeen([]);
-        setLoadProblem(null);
       },
-      (error: unknown) => {
-        if (active) setLoadProblem(codeOf(error));
+      (error, tryingAgain) => {
+        setReconnecting(tryingAgain);
+        setLoadProblem(tryingAgain ? null : codeOf(error));
       },
     );
-    return () => {
-      active = false;
-    };
   }, [filter]);
 
   const ids = scenes.map((scene) => scene.id);
@@ -140,13 +141,21 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
     });
   };
 
-  if (!library) return <main aria-busy="true">{loadProblem && <Problem code={loadProblem} />}</main>;
+  if (!library)
+    return loadProblem ? (
+      <main>
+        <Problem code={loadProblem} />
+      </main>
+    ) : (
+      <Waiting reconnecting={reconnecting} />
+    );
   const { fictional } = library;
   const opponent = library.opponents.find(({ id }) => id === filter.opponentId);
   const chosen = library.kinds.find(({ kind }) => kind === filter.kind)?.evidence ?? library.anyKind;
 
   return (
     <main className="setup">
+      <Reconnecting on={reconnecting} />
       <ScreenTitle>Choose the moments</ScreenTitle>
       <p className="warning">
         <strong>Prepare this before your players can see the screen.</strong> Someone who has already seen a

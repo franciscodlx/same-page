@@ -1,7 +1,7 @@
 import { type Answer } from '@same-page/core';
 import { type LibraryScene } from '../src/application/library';
 import { type RoomRepository, type SceneSource } from '../src/application/ports';
-import { RoomService } from '../src/application/room-service';
+import { RoomService, type RoomServiceDeps } from '../src/application/room-service';
 
 import { practiceScenes } from '../src/infrastructure/practice-scenes';
 import { MemoryFeed, nodeSecrets } from '../src/infrastructure/runtime';
@@ -10,7 +10,7 @@ import { SqliteRooms } from '../src/infrastructure/sqlite-rooms';
 export function makeService(
   scenes: SceneSource = practiceScenes,
   rooms: RoomRepository = SqliteRooms.inMemory(),
-  keepDays: number | null = null,
+  options: Pick<RoomServiceDeps, 'keepDays' | 'maxRooms'> = {},
 ) {
   const clock = { time: 1_000_000, now: () => clock.time };
   const service = new RoomService({
@@ -19,7 +19,7 @@ export function makeService(
     clock,
     secrets: nodeSecrets,
     feed: new MemoryFeed(),
-    keepDays,
+    ...options,
   });
   return { service, clock };
 }

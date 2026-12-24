@@ -140,6 +140,7 @@ export const es: Text = {
   noTimeLimit: 'Sin límite de tiempo',
   seconds: (left) => `${left} s`,
   tenLeft: 'Quedan 10 segundos',
+  reconnecting: 'Reconectando…',
 
   us: 'Nosotros',
   them: 'Ellos',
@@ -158,7 +159,10 @@ export const es: Text = {
   sureConflict: 'Quienes la tenían muy clara eligieron cosas distintas. Empiecen por aquí.',
   didNotAnswer: (missing) => `Sin respuesta: ${missing.map((role) => roles[role]).join(', ')}.`,
   expectations: 'Dónde se esperaban entre ustedes',
-  allRight: 'Todos ubicaron bien a su compañero.',
+  allRight: (reads, participants) =>
+    reads === participants
+      ? 'Todos ubicaron bien a su compañero.'
+      : `Ubicaron bien a su compañero: ${reads} de ${reads}.`,
   misread: (reader, teammate, expected, actual) =>
     `${roles[reader]} esperaba a ${roles[teammate]} en: ${zones[expected]}. ${roles[teammate]} eligió: ${zones[actual]}.`,
   whatHappened: 'Lo que hizo el equipo de esta partida',

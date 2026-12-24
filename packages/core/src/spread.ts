@@ -26,4 +26,34 @@ export function spreadOut<T extends Point>(items: readonly T[], gap: number): T[
   return items.map((item, i) => ({ ...item, ...points[i] }));
 }
 
+/** Percent of the narrowest map, the one on a 320 px phone. */
+const MARKER = 11;
+const LABEL = { width: 18, height: 7 };
+const SIDES = {
+  below: { x: 0, y: (MARKER + LABEL.height) / 2 },
+  above: { x: 0, y: -(MARKER + LABEL.height) / 2 },
+  right: { x: (MARKER + LABEL.width) / 2, y: 0 },
+  left: { x: -(MARKER + LABEL.width) / 2, y: 0 },
+};
+export type LabelSide = keyof typeof SIDES;
+
+/** The first side of a marker where its label is inside the map and no other marker covers it. */
+export function labelSide(marker: Point, all: readonly Point[]): LabelSide {
+  const free = (side: LabelSide) => {
+    const x = marker.x + SIDES[side].x;
+    const y = marker.y + SIDES[side].y;
+    return (
+      Math.abs(x - 50) <= 50 - LABEL.width / 2 &&
+      Math.abs(y - 50) <= 50 - LABEL.height / 2 &&
+      all.every(
+        (other) =>
+          other === marker ||
+          Math.abs(other.x - x) >= (MARKER + LABEL.width) / 2 ||
+          Math.abs(other.y - y) >= (MARKER + LABEL.height) / 2,
+      )
+    );
+  };
+  return (Object.keys(SIDES) as LabelSide[]).find(free) ?? 'below';
+}
+
 const inside = (value: number) => Math.min(97, Math.max(3, value));

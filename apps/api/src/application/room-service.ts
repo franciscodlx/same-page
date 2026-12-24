@@ -33,7 +33,7 @@ export class UnknownScene extends Error {}
 
 export const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
 /** More than one address can open in six hours, so nobody fills the server alone (ADR 0010). */
-export const MAX_ROOMS = 2000;
+const MAX_ROOMS = 2000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface RoomOptions extends SceneFilter {
@@ -58,6 +58,8 @@ export interface RoomServiceDeps {
   readonly feed: ChangeFeed;
   /** Days a finished session is kept. `null`: until its coach deletes it. */
   readonly keepDays?: number | null;
+  /** Open rooms at the same time. */
+  readonly maxRooms?: number;
 }
 
 export class RoomService {
@@ -81,7 +83,7 @@ export class RoomService {
     const matches = matching(scenes.scenes(), filter);
     const chosen = sceneIds ? this.pick(sceneIds) : suggest(matches, SCENES_PER_ROOM, () => scenes.random());
     if (chosen.length === 0 || chosen.some((item) => !matches.includes(item))) throw new UnknownScene();
-    if (this.prune() >= MAX_ROOMS) throw new TooManyRooms();
+    if (this.prune() >= (this.deps.maxRooms ?? MAX_ROOMS)) throw new TooManyRooms();
     let code = secrets.roomCode();
     while (rooms.find(code)) code = secrets.roomCode();
     const coachToken = secrets.token();
