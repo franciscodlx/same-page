@@ -30,10 +30,10 @@ afterEach(() => {
 });
 
 /** A server that starts on the same file. `close` is the server going down. */
-function start() {
+function start(keepDays: number | null = null) {
   const rooms = SqliteRooms.open(path, 'practice');
   return {
-    ...makeService(practiceScenes, rooms),
+    ...makeService(practiceScenes, rooms, keepDays),
     close: () => {
       rooms.close();
     },
@@ -132,6 +132,40 @@ describe('finished sessions', () => {
     playOne(service);
     for (let i = 0; i < MAX_ROOMS; i++) service.create({ secondsPerScene: null });
     close();
+  });
+
+  it('are erased from the file when the coach deletes them, and by nobody else', () => {
+    const { service, close } = start();
+    const { code, coachToken, player } = playOne(service);
+    for (const token of ['guess', player])
+      expect(() => {
+        service.forget(code, token);
+      }).toThrow(NotAllowed);
+    service.forget(code, coachToken);
+    expect(() => service.coach(code, coachToken)).toThrow(RoomNotFound);
+    close();
+    const db = new DatabaseSync(path);
+    expect(db.prepare('SELECT count(*) AS n FROM results').get()?.['n']).toBe(0);
+    db.close();
+    expect(readFileSync(path, 'latin1')).not.toContain('Ana');
+  });
+
+  it('are kept for the days the server says, and forever without a limit', () => {
+    for (const [keepDays, kept] of [
+      [30, false],
+      [null, true],
+    ] as const) {
+      const { service, clock, close } = start(keepDays);
+      const { code, coachToken } = playOne(service);
+      clock.time += 29 * 24 * 60 * 60 * 1000;
+      service.prune();
+      expect(service.coach(code, coachToken).phase).toBe('finished');
+      clock.time += 2 * 24 * 60 * 60 * 1000;
+      service.prune();
+      if (kept) expect(service.coach(code, coachToken).phase).toBe('finished');
+      else expect(() => service.coach(code, coachToken)).toThrow(RoomNotFound);
+      close();
+    }
   });
 
   it('are forgotten when nothing was revealed', () => {

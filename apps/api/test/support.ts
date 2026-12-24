@@ -10,6 +10,7 @@ import { SqliteRooms } from '../src/infrastructure/sqlite-rooms';
 export function makeService(
   scenes: SceneSource = practiceScenes,
   rooms: RoomRepository = SqliteRooms.inMemory(),
+  keepDays: number | null = null,
 ) {
   const clock = { time: 1_000_000, now: () => clock.time };
   const service = new RoomService({
@@ -18,6 +19,7 @@ export function makeService(
     clock,
     secrets: nodeSecrets,
     feed: new MemoryFeed(),
+    keepDays,
   });
   return { service, clock };
 }

@@ -13,7 +13,7 @@ interface Controls {
   readonly send: (command: Command) => void;
 }
 
-export function Coach({ code }: { code: string }) {
+export function Coach({ code, go }: { code: string; go: (path: string, replace?: boolean) => void }) {
   const token = tokens.get('coach', code) ?? '';
   const load = useCallback(() => api.coach(code, token), [code, token]);
   const { view, error, clockOffset, accept } = useLiveRoom<CoachView>(code, load);
@@ -88,7 +88,21 @@ export function Coach({ code }: { code: string }) {
           </div>
         </div>
       )}
-      {view.phase === 'finished' && <Review view={view} />}
+      {view.phase === 'finished' && (
+        <>
+          <Review view={view} />
+          <DeleteSession
+            busy={busy}
+            onDelete={() => {
+              run(async () => {
+                await api.forget(code, token);
+                tokens.clear('coach', code);
+                go('/sessions', true);
+              });
+            }}
+          />
+        </>
+      )}
     </main>
   );
 }
@@ -297,5 +311,17 @@ function FollowUp({ view }: { view: CoachView }) {
         side.
       </p>
     </div>
+  );
+}
+
+function DeleteSession({ busy, onDelete }: { busy: boolean; onDelete: () => void }) {
+  return (
+    <details className="delete">
+      <summary>Delete this session</summary>
+      <p>Nicknames, answers and this review are erased for everyone. It cannot be undone.</p>
+      <button disabled={busy} onClick={onDelete}>
+        Delete for good
+      </button>
+    </details>
   );
 }

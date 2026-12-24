@@ -95,12 +95,13 @@ Each room gets five scenes, from different series when there are enough. How the
 
 ## Checks
 
-| Command            | What it covers                                                                 |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `pnpm check`       | Data guard, types, lint with layer boundaries, format, unit and HTTP tests     |
-| `pnpm e2e`         | Playwright: several phones at once, keyboard only, reload, axe (WCAG 2.2 AA)   |
-| `pnpm screenshots` | Regenerates `docs/screenshots` from a running server                           |
-| `pnpm data:guard`  | Fails if a licensed data file is tracked by git. Also runs before every commit |
+| Command                | What it covers                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `pnpm check`           | Data guard, types, lint with layer boundaries, format, unit and HTTP tests     |
+| `pnpm e2e`             | Playwright: several phones at once, keyboard only, reload, axe (WCAG 2.2 AA)   |
+| `pnpm screenshots`     | Regenerates `docs/screenshots` from a running server                           |
+| `pnpm container:smoke` | Builds the image and plays 50 rooms at once in it, hardened as in production   |
+| `pnpm data:guard`      | Fails if a licensed data file is tracked by git. Also runs before every commit |
 
 ## Architecture
 
@@ -116,6 +117,11 @@ apps/web             React: shared screen and phone
 
 Dependencies only point inwards, and ESLint enforces it. Decisions are in [docs/adr](docs/adr).
 
+## Deployment
+
+[docs/DEPLOY.md](docs/DEPLOY.md). The public demo has fictional teams only, keeps sessions for 30 days and limits what one
+address can do ([ADR 0010](docs/adr/0010-a-public-demo.md)).
+
 ## Data
 
 The scenes in this repository are written by hand for fictional teams. Official GRID match data is licensed to
@@ -130,7 +136,7 @@ registered participants only, so it is never stored here ([ADR 0005](docs/adr/00
 - [x] **4. Trend.** The same objective weeks later: is the team closer than before?
 - [ ] **5. Reasons.** Players add one line or a voice note, and a model groups why they disagreed. Optional
 - [ ] **6. Languages.** Phones in English, Korean and Spanish at the same time
-- [ ] **7. Production.** Container, homelab deployment, limits, load test
+- [x] **7. Production.** Container, homelab deployment, limits, load test
 - [ ] **8. Submission.** Video, methodology, JetBrains workflow story
 
 ## License

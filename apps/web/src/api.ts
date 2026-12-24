@@ -1,6 +1,7 @@
 import { type Answer, type ObjectiveKind, type Role } from '@same-page/core';
-import { type LibraryView, type SceneChoice } from '../../api/src/application/library';
-import { type CoachView, type PlayerView, type RoomView } from '../../api/src/application/views';
+// `import type`, or the bundler would follow these into the server's code.
+import type { LibraryView, SceneChoice } from '../../api/src/application/library';
+import type { CoachView, PlayerView, RoomView } from '../../api/src/application/views';
 
 export type { LibraryView, SceneChoice };
 export type { CoachView, PlayerView, RoomView };
@@ -16,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   not_in_scene: 'You joined during this scene. You play from the next one.',
   room_finished: 'This session has ended.',
   unknown_scene: 'The scene library changed. Reload this page and choose again.',
+  too_many_requests: 'Too many requests from this network. Wait a few minutes and try again.',
   too_many_rooms: 'Too many rooms are open right now. Try again in a few minutes.',
 };
 
@@ -50,6 +52,8 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
 }
 
 export const api = {
+  about: () => call<{ keepDays: number | null }>('GET', '/about'),
+  forget: (code: string, token: string) => call<unknown>('DELETE', `/rooms/${code}`, token),
   library: (opponentId?: string) =>
     call<LibraryView>('GET', `/library${opponentId ? `?${new URLSearchParams({ opponentId })}` : ''}`),
   suggest: (options: SceneFilter & { count: number; keep: readonly string[]; avoid: readonly string[] }) =>

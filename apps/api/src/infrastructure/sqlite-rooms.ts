@@ -78,14 +78,20 @@ export class SqliteRooms implements RoomRepository {
     });
   }
 
-  prune(createdBefore: number): number {
+  delete(code: string): void {
+    this.db.prepare('DELETE FROM rooms WHERE code = ?').run(code);
+  }
+
+  prune(openBefore: number, finishedBefore: number | null): number {
     // A session that ended without revealing anything has nothing to come back for.
     this.db
       .prepare(
         `DELETE FROM rooms WHERE created_at < ?
          AND (finished = 0 OR NOT EXISTS (SELECT 1 FROM results WHERE results.code = rooms.code))`,
       )
-      .run(createdBefore);
+      .run(openBefore);
+    if (finishedBefore !== null)
+      this.db.prepare('DELETE FROM rooms WHERE created_at < ? AND finished = 1').run(finishedBefore);
     return Number(this.db.prepare('SELECT count(*) AS n FROM rooms WHERE finished = 0').get()?.['n']);
   }
 
@@ -129,6 +135,7 @@ function prepare(db: DatabaseSync, path: string, kind: DataKind): DatabaseSync {
     throw new Error(
       `${path} holds ${String(stored)} sessions and this server plays ${kind} scenes. Choose another DB_PATH.`,
     );
-  db.exec('PRAGMA journal_mode = WAL');
+  // Deleted nicknames are overwritten with zeros instead of staying in free pages.
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA secure_delete = ON');
   return db;
 }

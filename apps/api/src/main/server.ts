@@ -18,6 +18,11 @@ const config = z
     STL_DATA_DIR: z.string().default(''),
     SCENES_DIR: z.string().default(''),
     DB_PATH: z.string().default(''),
+    /** Behind the tunnel, the visitor's address comes in a header. Never set it on an open port. */
+    TRUST_PROXY: z.enum(['', 'true', 'false']).default(''),
+    /** Empty: finished sessions stay until their coach deletes them. */
+    KEEP_SESSIONS_DAYS: z.union([z.literal(''), z.coerce.number().int().min(1)]).default(''),
+    NODE_ENV: z.string().default('development'),
     WEB_DIST: z.string().default(resolve(import.meta.dirname, '../../../web/dist')),
   })
   .parse(process.env);
@@ -32,6 +37,8 @@ const scenesDir = config.SCENES_DIR
 /** Without STL_DATA_DIR: practice scenes. With it but without an index: stop, rather than quietly show fiction. */
 function chooseScenes(): SceneSource {
   if (kind === 'practice') return practiceScenes;
+  if (config.NODE_ENV === 'production')
+    throw new Error('A production server must not have STL_DATA_DIR: the match data is licensed (ADR 0005).');
   const index = readSceneIndex(scenesDir);
   log.info(
     `${index.length} match scenes from ${scenesDir}. Licensed data: do not expose this server in public.`,
@@ -63,10 +70,12 @@ const service = new RoomService({
   clock: { now: () => Date.now() },
   secrets: nodeSecrets,
   feed: new MemoryFeed(),
+  keepDays: config.KEEP_SESSIONS_DAYS || null,
 });
 const app = createApp({
   service,
   sceneKind: kind,
+  trustProxy: config.TRUST_PROXY === 'true',
   onError: (error) => {
     log.error({ err: error }, 'unexpected error');
   },
@@ -76,8 +85,11 @@ const app = createApp({
 const server = app.listen(config.PORT, () => {
   log.info(`Same Page on http://localhost:${config.PORT}`);
 });
+service.prune();
+const cleaning = setInterval(() => service.prune(), 60 * 60 * 1000);
 for (const signal of ['SIGTERM', 'SIGINT'] as const)
   process.once(signal, () => {
+    clearInterval(cleaning);
     server.close(() => {
       rooms.close();
     });

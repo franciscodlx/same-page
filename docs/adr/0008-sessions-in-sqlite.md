@@ -35,7 +35,7 @@ keeps its opponent, objective and status for iteration 4.
 on the server only as a hash. "Past sessions" asks for each room this browser has a token for. No list exists on the
 server. The code alone opens nothing after six hours, because five letters can be guessed and the room has names in it.
 
-**Six hours and five hundred rooms are limits for open rooms.** Finished sessions stay, unless no scene was revealed.
+**Six hours is the limit for open rooms** (how many there can be is in ADR 0010). Finished sessions stay, unless no scene was revealed.
 
 ## Consequences
 
@@ -43,7 +43,6 @@ server. The code alone opens nothing after six hours, because five letters can b
 - A coach who clears the browser's data, or changes computer, loses access to past sessions. Nobody can recover them
   through the app. Accounts would solve it and are out of scope.
 - A session that nobody ends is forgotten after six hours, even if some scenes were revealed.
-- Nothing deletes finished sessions, and they contain nicknames. Before a public deployment, iteration 7 needs a limit
-  or an expiry for them as well.
+- Finished sessions contain nicknames. Since ADR 0010 the coach can delete them, and a server can have an expiry.
 - A changed schema needs a migration or a new file. For now the server refuses a file it does not know.
 - There can still be only one server: the change feed lives in its memory.

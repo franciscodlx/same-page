@@ -4,7 +4,8 @@ For any coding agent (Claude, Junie, Codex) working here from JetBrains Air, Web
 
 Hackathon: Cloud9 x JetBrains 2026, Category 2 (LoL). Deadline **2027-01-12 11:00 PT** (13:00 in Mexico City).
 Judged equally on JetBrains use and implementation, design, impact, idea and presentation. Everything submitted is in
-**English**; chat with the owner in Spanish. Read `README.md` and `docs/adr/` first.
+**English**; chat with the owner in Spanish. Read `docs/STATUS.md`, `README.md` and `docs/adr/` first,
+and update `docs/STATUS.md` when an iteration ends.
 
 ## Rules
 
@@ -22,6 +23,8 @@ Judged equally on JetBrains use and implementation, design, impact, idea and pre
 - **The outcome is a fact, not the right answer (ADR 0004).**
 - **No verdict over time (ADR 0009).** Sessions are compared by objective, in counts. What weakens a comparison is
   written on it.
+- **Public demo (ADR 0010).** Fictional teams only. A new endpoint goes behind the limits, and stored personal text must
+  go away with the session.
 - **Accessible first.** Native controls, named places instead of free taps, never colour alone, reduced motion, no time
   limit as an option. Every new screen goes into the axe test, on desktop and phone.
 - **Layers.** core ← domain ← application ← (infrastructure | presentation) ← main. ESLint enforces it.
@@ -30,4 +33,5 @@ Judged equally on JetBrains use and implementation, design, impact, idea and pre
 ## Commands
 
 `pnpm dev` (7360 API, 7361 web) · `pnpm check` · `pnpm e2e` (7369, 7368) · `pnpm screenshots` (needs a server on 7360
-without `STL_DATA_DIR`) · `pnpm scenes:build --team "Cloud9 Kia"` (needs `STL_DATA_DIR`)
+without `STL_DATA_DIR`) · `pnpm scenes:build --team "Cloud9 Kia"` (needs `STL_DATA_DIR`) ·
+`pnpm container:smoke` (needs Docker) · `pnpm play <url>`. Only the owner runs or asks for `pnpm deploy:homelab`.

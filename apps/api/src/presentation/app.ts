@@ -11,6 +11,7 @@ import {
   type RoomService,
 } from '../application/room-service';
 import { RoomError } from '../domain/room';
+import { limits, MAX_STREAMS, MAX_STREAMS_PER_ROOM } from './limits';
 
 const roleSchema = z.enum(ROLES);
 const idSchema = z.string().min(1).max(40);
@@ -42,6 +43,8 @@ export interface AppOptions {
   readonly sceneKind?: 'practice' | 'match';
   readonly webDist?: string;
   readonly heartbeatMs?: number;
+  /** Only when nothing but our own proxy can reach the port. */
+  readonly trustProxy?: boolean;
 }
 
 const codeOf = (req: Request) => String(req.params['code']).toUpperCase();
@@ -53,9 +56,11 @@ export function createApp({
   webDist,
   sceneKind = 'practice',
   heartbeatMs = 25_000,
+  trustProxy = false,
 }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
+  if (trustProxy) app.set('trust proxy', 'loopback, uniquelocal');
   app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
   app.use(express.json({ limit: '4kb' }));
 
@@ -64,9 +69,15 @@ export function createApp({
   });
 
   const api = express.Router();
+  const { everything, misses, newRooms } = limits();
+  api.use(everything, misses);
   api.use((_req, res, next) => {
     res.set('cache-control', 'no-store');
     next();
+  });
+
+  api.get('/about', (_req, res) => {
+    res.json({ keepDays: service.keepDays });
   });
 
   // For the coach, before a room exists. Neither answer names a match or an outcome.
@@ -77,7 +88,7 @@ export function createApp({
     res.json(service.suggest(suggestSchema.parse(req.body)));
   });
 
-  api.post('/rooms', (req, res) => {
+  api.post('/rooms', newRooms, (req, res) => {
     res.status(201).json(service.create(createSchema.parse(req.body)));
   });
   api.get('/rooms/:code', (req, res) => {
@@ -109,14 +120,34 @@ export function createApp({
   api.post('/rooms/:code/finish', (req, res) => {
     res.json(service.finish(codeOf(req), tokenOf(req)));
   });
+  api.delete('/rooms/:code', (req, res) => {
+    service.forget(codeOf(req), tokenOf(req));
+    res.status(204).end();
+  });
   api.delete('/rooms/:code/seats/:role', (req, res) => {
     res.json(service.freeSeat(codeOf(req), tokenOf(req), roleSchema.parse(req.params.role)));
   });
 
   // The stream only says "something changed". Each client then asks for its own view with its own token,
   // so an answer can never leak through a shared channel (ADR 0002).
+  const streams = new Map<string, number>();
+  let open = 0;
   api.get('/rooms/:code/events', (req, res) => {
+    const code = codeOf(req);
+    const inRoom = streams.get(code) ?? 0;
+    if (open >= MAX_STREAMS || inRoom >= MAX_STREAMS_PER_ROOM) {
+      res.status(503).json({ error: 'too_many_requests' });
+      return;
+    }
     streamChanges(service, req, res, heartbeatMs);
+    open++;
+    streams.set(code, inRoom + 1);
+    req.on('close', () => {
+      open--;
+      const left = (streams.get(code) ?? 1) - 1;
+      if (left > 0) streams.set(code, left);
+      else streams.delete(code);
+    });
   });
 
   api.use((_req, res) => {

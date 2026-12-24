@@ -1,6 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Footer } from './components/Footer';
 import { Coach } from './pages/Coach';
 import { Home } from './pages/Home';
 import { Play } from './pages/Play';
@@ -39,11 +40,12 @@ function App() {
       <header className="top">
         <a href="/">Same Page</a>
       </header>
-      {page === 'coach' && code ? <Coach key={code} code={code} /> : null}
+      {page === 'coach' && code ? <Coach key={code} code={code} go={go} /> : null}
       {page === 'play' && code ? <Play key={code} code={code} /> : null}
       {page === 'setup' && <Setup go={go} />}
       {page === 'sessions' && <Sessions />}
       {!code && !TITLES[page ?? ''] ? <Home go={go} /> : null}
+      {!code && <Footer />}
     </>
   );
 }

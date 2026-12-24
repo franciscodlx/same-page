@@ -78,6 +78,16 @@ for (const [name, device] of [
     ).toBeVisible();
     await expect(page.getByText('Few scenes: treat this as a hint, not as a trend.')).toBeVisible();
     await check();
+
+    // Taking one back takes two steps, and the comparison goes with it.
+    await rows.nth(1).getByRole('link').click();
+    await page.getByText('Delete this session').click();
+    await check();
+    await page.getByRole('button', { name: 'Delete for good' }).click();
+    await expect(page.getByRole('heading', { name: 'Past sessions' })).toBeVisible();
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Granite Owls$/ })).toHaveCount(1);
+    await expect(page.getByText('This server keeps nicknames and answers')).toBeVisible();
   });
 
 test('a link to an opponent the library no longer has still opens the setup screen', async ({ page }) => {

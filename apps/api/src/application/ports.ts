@@ -4,8 +4,12 @@ import { type LibraryScene } from './library';
 export interface RoomRepository {
   find(code: string): Room | undefined;
   save(room: Room): void;
-  /** Forget open rooms created before this moment; returns how many open rooms are left. Finished ones stay. */
-  prune(createdBefore: number): number;
+  delete(code: string): void;
+  /**
+   * Forget open rooms, and finished ones, created before these moments. `null` keeps every finished one.
+   * Returns how many open rooms are left.
+   */
+  prune(openBefore: number, finishedBefore: number | null): number;
 }
 
 export interface SceneSource {

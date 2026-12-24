@@ -1,0 +1,33 @@
+# The public demo on the homelab, started by deploy/deploy.sh. Fictional teams only, and no secrets.
+# A Cloudflare tunnel on the same machine publishes it: nothing listens on the home network.
+name: same-page
+
+services:
+  app:
+    build:
+      context: ..
+    image: same-page:latest
+    restart: unless-stopped
+    environment:
+      KEEP_SESSIONS_DAYS: '30'
+      # Safe because the port below is only open to this machine (ADR 0010).
+      TRUST_PROXY: 'true'
+    ports:
+      - '127.0.0.1:7360:7360'
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 200
+    mem_limit: 512m
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+volumes:
+  data:

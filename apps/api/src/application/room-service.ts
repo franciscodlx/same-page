@@ -32,7 +32,9 @@ export class TooManyRooms extends Error {}
 export class UnknownScene extends Error {}
 
 export const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
-export const MAX_ROOMS = 500;
+/** More than one address can open in six hours, so nobody fills the server alone (ADR 0010). */
+export const MAX_ROOMS = 2000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface RoomOptions extends SceneFilter {
   readonly secondsPerScene: number | null;
@@ -54,6 +56,8 @@ export interface RoomServiceDeps {
   readonly clock: Clock;
   readonly secrets: Secrets;
   readonly feed: ChangeFeed;
+  /** Days a finished session is kept. `null`: until its coach deletes it. */
+  readonly keepDays?: number | null;
 }
 
 export class RoomService {
@@ -77,7 +81,7 @@ export class RoomService {
     const matches = matching(scenes.scenes(), filter);
     const chosen = sceneIds ? this.pick(sceneIds) : suggest(matches, SCENES_PER_ROOM, () => scenes.random());
     if (chosen.length === 0 || chosen.some((item) => !matches.includes(item))) throw new UnknownScene();
-    if (rooms.prune(clock.now() - ROOM_TTL_MS) >= MAX_ROOMS) throw new TooManyRooms();
+    if (this.prune() >= MAX_ROOMS) throw new TooManyRooms();
     let code = secrets.roomCode();
     while (rooms.find(code)) code = secrets.roomCode();
     const coachToken = secrets.token();
@@ -94,6 +98,24 @@ export class RoomService {
       finished: false,
     });
     return { code, coachToken };
+  }
+
+  /** Forgets what has expired. Returns how many open rooms are left. */
+  prune(): number {
+    const now = this.deps.clock.now();
+    const { keepDays } = this;
+    return this.deps.rooms.prune(now - ROOM_TTL_MS, keepDays === null ? null : now - keepDays * DAY_MS);
+  }
+
+  get keepDays(): number | null {
+    return this.deps.keepDays ?? null;
+  }
+
+  /** The coach can take the nicknames and answers back at any time. */
+  forget(code: string, token: string): void {
+    this.asCoach(code, token);
+    this.deps.rooms.delete(code);
+    this.deps.feed.publish(code);
   }
 
   look(code: string): RoomView {

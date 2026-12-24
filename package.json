@@ -22,7 +22,10 @@
     "check": "pnpm data:guard && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "build": "pnpm --filter @same-page/web build",
     "e2e": "playwright test",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "play": "node scripts/play.mjs",
+    "container:smoke": "deploy/container-smoke.sh",
+    "deploy:homelab": "deploy/deploy.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

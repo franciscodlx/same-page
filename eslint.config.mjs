@@ -4,6 +4,17 @@ import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
+const NODE_GLOBALS = [
+  'process',
+  'console',
+  'performance',
+  'fetch',
+  'AbortController',
+  'TextDecoder',
+  'setTimeout',
+  'clearTimeout',
+];
+
 /** Layers only point inwards: main → (presentation | infrastructure) → application → domain → core. */
 const forbid = (/** @type {string[]} */ layers, /** @type {string} */ message) => ({
   'no-restricted-imports': [
@@ -78,6 +89,10 @@ export default tseslint.config(
     },
   },
   { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
-  { files: ['scripts/**/*.mjs'], languageOptions: { globals: { process: 'readonly', fetch: 'readonly' } } },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: Object.fromEntries(NODE_GLOBALS.map((name) => [name, 'readonly'])) },
+    rules: { 'no-console': 'off' },
+  },
   prettier,
 );

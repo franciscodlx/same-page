@@ -89,3 +89,40 @@ describe('HTTP', () => {
     }
   });
 });
+
+describe('a public server', () => {
+  it('says how long it keeps sessions, and lets only the coach delete one', async () => {
+    expect((await request(app).get('/api/about').expect(200)).body).toEqual({ keepDays: null });
+    const { code, coachToken } = service.create({ secondsPerScene: null });
+    await request(app).delete(`/api/rooms/${code}`).set('authorization', 'Bearer guess').expect(403);
+    await request(app).delete(`/api/rooms/${code}`).set('authorization', `Bearer ${coachToken}`).expect(204);
+    await request(app).get(`/api/rooms/${code}`).expect(404);
+  });
+
+  it('stops someone guessing codes, whatever they ask for, and nobody else', async () => {
+    const proxied = createApp({ service, onError, trustProxy: true });
+    const { code } = service.create({ secondsPerScene: null });
+    const from = (address: string, path: string) =>
+      // The visitor can write the first address; the last one is added by our proxy.
+      request(proxied).get(path).set('x-forwarded-for', `${Math.random()}, ${address}`);
+    for (let i = 0; i < 50; i++) {
+      await from('203.0.113.1', '/api/rooms/AAAAA').expect(404);
+      await from('203.0.113.1', `/api/rooms/${code}/coach`).expect(403);
+    }
+    const blocked = await from('203.0.113.1', `/api/rooms/${code}`).expect(429);
+    expect(blocked.body).toEqual({ error: 'too_many_requests' });
+    await from('203.0.113.2', `/api/rooms/${code}`).expect(200);
+  });
+
+  it('does not believe the header when there is no proxy', async () => {
+    for (let i = 0; i < 100; i++)
+      await request(app).get('/api/rooms/AAAAA').set('x-forwarded-for', `203.0.113.${i}`).expect(404);
+    await request(app).get('/api/rooms/AAAAA').set('x-forwarded-for', '198.51.100.1').expect(429);
+  });
+
+  it('limits the rooms one address opens', async () => {
+    for (let i = 0; i < 60; i++)
+      await request(app).post('/api/rooms').send({ secondsPerScene: null }).expect(201);
+    await request(app).post('/api/rooms').send({ secondsPerScene: null }).expect(429);
+  });
+});

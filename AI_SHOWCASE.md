@@ -56,3 +56,13 @@ A running log, written as the work happens. It says which tool did what, includi
   sessions with real scenes on a private server, where no recently played scene came back.
 - **What looking at the screen caught.** Two sessions on the same day looked identical in the comparison. Each now has
   its time.
+
+## Iteration 7: a public demo (2026-12-23)
+
+- **Tool:** Claude Code (Opus 5.6) in a terminal. No JetBrains tool was used in this iteration.
+- **What was asked.** Prepare the deployment on the owner's homelab.
+- **What building the image caught.** The web app imported types from the server in a way that made the bundler follow
+  them into the server's code. It only worked because both are in the same repository.
+- **What was wrong before.** CI had failed on every push without running anything: a public repository cannot call the
+  owner's private workflow hub. The workflow is now complete in this repository.
+- **How it was tested.** The image, hardened as in production, with 50 rooms and 300 simulated people at once.
