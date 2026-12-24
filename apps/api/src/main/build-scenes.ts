@@ -1,9 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { scenesFromGame, type IndexedScene } from '../application/scenes/scenes-from-game';
+import { evidenceText } from '@same-page/core';
+import { libraryView, type LibraryScene } from '../application/library';
+import { scenesFromGame } from '../application/scenes/scenes-from-game';
 import { findSeries } from '../infrastructure/grid/catalogue';
 import { readFeed } from '../infrastructure/grid/feed';
-import { defaultScenesDir, fromRepository, writeSceneIndex } from '../infrastructure/grid/scene-index';
+import { defaultScenesDir, writeSceneIndex } from '../infrastructure/grid/scene-index';
 import { readGames } from '../infrastructure/grid/series-reader';
+import { fromRepository } from '../infrastructure/repository-path';
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 
@@ -16,8 +20,14 @@ async function build(): Promise<void> {
   const out = values.out ?? process.env['SCENES_DIR'];
   const outDir = out ? fromRepository(out) : defaultScenesDir(dataDir);
 
-  const { teamId, series } = findSeries(dataDir, values.team);
-  const scenes: IndexedScene[] = [];
+  const { teamId, series, names } = findSeries(dataDir, values.team);
+  const scenes: LibraryScene[] = [];
+  const context = {
+    teamId,
+    nameOf: (id: string) => names.get(id),
+    // Random: an ID with the series in it would name the match on the setup screen.
+    newId: () => randomBytes(8).toString('base64url'),
+  };
   let games = 0;
   let doubtful = 0;
   let invalid = 0;
@@ -26,7 +36,7 @@ async function build(): Promise<void> {
     if (timelines.length === 0) invalid++;
     for (const game of timelines) {
       games++;
-      const found = scenesFromGame(game, teamId, event);
+      const found = scenesFromGame(game, { ...context, event });
       if (found) scenes.push(...found);
       else doubtful++;
     }
@@ -35,9 +45,10 @@ async function build(): Promise<void> {
   const path = writeSceneIndex(outDir, values.team, scenes);
   say(`${series.length} series (${invalid} without a valid game), ${games} games.`);
   say(`${doubtful} games left out because a role was doubtful.`);
-  const kinds = new Map<string, number>();
-  for (const { kind } of scenes) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
-  say(`${scenes.length} scenes: ${[...kinds].map(([kind, count]) => `${count} ${kind}`).join(', ')}.`);
+  const { anyOpponent, opponents, kinds } = libraryView(scenes, false);
+  say(`${evidenceText(anyOpponent, false)}.`);
+  say(`${kinds.map(({ kind, evidence }) => `${evidence.scenes} ${kind}`).join(', ')}.`);
+  for (const { name, evidence } of opponents) say(`  ${name}: ${evidenceText(evidence, false)}`);
   say(`Saved in ${path}. It contains licensed data: do not share it.`);
 }
 

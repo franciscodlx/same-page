@@ -1,8 +1,8 @@
+import { type ObjectiveKind } from '@same-page/core';
 import {
   type Frame,
   type GameTimeline,
   type Objective,
-  type ObjectiveKind,
   type Point,
   type Side,
   type TimelineTeam,

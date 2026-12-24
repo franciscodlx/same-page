@@ -2,6 +2,7 @@ import { pairUp, measureAlignment, ROLES, type Answers } from '@same-page/core';
 import { useState } from 'react';
 import { api, tokens } from '../api';
 import { AnswerMap } from '../components/RiftMap';
+import { TimePerScene, useTimePerScene } from '../components/TimePerScene';
 import { Problem } from '../components/ui';
 import { useAction } from '../hooks';
 
@@ -15,7 +16,7 @@ const EXAMPLE: Answers = {
 const EXAMPLE_READS = measureAlignment(ROLES, pairUp(ROLES, 0), EXAMPLE).reads;
 
 export function Home({ go }: { go: (path: string) => void }) {
-  const [seconds, setSeconds] = useState('45');
+  const time = useTimePerScene();
   const [code, setCode] = useState('');
   const { busy, problem, run } = useAction();
 
@@ -33,29 +34,21 @@ export function Home({ go }: { go: (path: string) => void }) {
           onSubmit={(event) => {
             event.preventDefault();
             run(async () => {
-              const room = await api.create(seconds === 'none' ? null : Number(seconds));
+              const room = await api.create({ secondsPerScene: time.seconds });
               tokens.set('coach', room.code, room.coachToken);
               go(`/coach/${room.code}`);
             });
           }}
         >
           <h2>I am the coach</h2>
-          <label htmlFor="seconds">Time per scene</label>
-          <select
-            id="seconds"
-            value={seconds}
-            onChange={(event) => {
-              setSeconds(event.target.value);
-            }}
-          >
-            <option value="30">30 seconds</option>
-            <option value="45">45 seconds</option>
-            <option value="90">90 seconds</option>
-            <option value="none">No time limit</option>
-          </select>
+          <TimePerScene {...time} />
           <button className="primary" disabled={busy}>
             Open a room
           </button>
+          <p className="links">
+            <a href="/setup">Choose opponent and scenes</a>
+            <a href="/sessions">Past sessions</a>
+          </p>
         </form>
         <form
           className="panel"

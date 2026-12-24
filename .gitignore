@@ -16,6 +16,12 @@ stl-hackathon-2026-grid-starter/
 *.parquet
 *.sqlite
 *.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.db3
+*.db3-*
 *.duckdb
 *.scenes.json
 same-page-scenes/

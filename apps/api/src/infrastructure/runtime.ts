@@ -1,24 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { type ChangeFeed, type RoomRepository, type Secrets } from '../application/ports';
-import { type Room } from '../domain/room';
-
-export class MemoryRooms implements RoomRepository {
-  private readonly rooms = new Map<string, Room>();
-
-  find(code: string): Room | undefined {
-    return this.rooms.get(code);
-  }
-
-  save(room: Room): void {
-    this.rooms.set(room.code, room);
-  }
-
-  prune(createdBefore: number): number {
-    for (const [code, room] of this.rooms) if (room.createdAt < createdBefore) this.rooms.delete(code);
-    return this.rooms.size;
-  }
-}
+import { type ChangeFeed, type Secrets } from '../application/ports';
 
 export class MemoryFeed implements ChangeFeed {
   private readonly emitter = new EventEmitter().setMaxListeners(0);

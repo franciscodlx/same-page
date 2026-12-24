@@ -19,15 +19,21 @@ export default defineConfig({
   // STL_DATA_DIR is always set here, so a real one in `.env` never reaches the tests.
   webServer: [
     {
-      command: `pnpm build && ${api} start`,
+      command: `rm -rf "${synthetic}/practice" && pnpm build && ${api} start`,
       url: `http://localhost:${PORT}/healthz`,
       reuseExistingServer: false,
       timeout: 60_000,
-      env: { PORT: String(PORT), LOG_LEVEL: 'warn', STL_DATA_DIR: '' },
+      env: {
+        PORT: String(PORT),
+        LOG_LEVEL: 'warn',
+        STL_DATA_DIR: '',
+        DB_PATH: `${synthetic}/practice/sessions.sqlite`,
+      },
     },
     {
       // From an invented compressed feed to a room, through the same commands a coach would run.
       command: [
+        `rm -rf "${synthetic}/scenes"`,
         `${api} exec tsx test/synthetic/write-dataset.ts "${synthetic}/data"`,
         'pnpm scenes:build --team "Harbor Foxes"',
         `${api} start`,
@@ -40,6 +46,7 @@ export default defineConfig({
         LOG_LEVEL: 'warn',
         STL_DATA_DIR: `${synthetic}/data`,
         SCENES_DIR: `${synthetic}/scenes`,
+        DB_PATH: '',
       },
     },
   ],

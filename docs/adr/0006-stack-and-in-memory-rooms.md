@@ -1,6 +1,6 @@
 # 0006. TypeScript end to end, rooms in memory for now
 
-**Status:** accepted, 2026-12-22
+**Status:** accepted, 2026-12-22. Rooms in memory were replaced by SQLite in [ADR 0008](0008-sessions-in-sqlite.md)
 
 ## Context
 

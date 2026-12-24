@@ -3,14 +3,12 @@ import { resolve } from 'node:path';
 import pino from 'pino';
 import { z } from 'zod';
 import { RoomService } from '../application/room-service';
-import { MemoryFeed, MemoryRooms, nodeSecrets } from '../infrastructure/memory';
-import {
-  defaultScenesDir,
-  fromRepository,
-  matchScenes,
-  readSceneIndex,
-} from '../infrastructure/grid/scene-index';
+import { type SceneSource } from '../application/ports';
+import { defaultScenesDir, matchScenes, readSceneIndex } from '../infrastructure/grid/scene-index';
 import { practiceScenes } from '../infrastructure/practice-scenes';
+import { fromRepository } from '../infrastructure/repository-path';
+import { MemoryFeed, nodeSecrets } from '../infrastructure/runtime';
+import { defaultDatabase, SqliteRooms, type DataKind } from '../infrastructure/sqlite-rooms';
 import { createApp } from '../presentation/app';
 
 const config = z
@@ -19,38 +17,56 @@ const config = z
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     STL_DATA_DIR: z.string().default(''),
     SCENES_DIR: z.string().default(''),
+    DB_PATH: z.string().default(''),
     WEB_DIST: z.string().default(resolve(import.meta.dirname, '../../../web/dist')),
   })
   .parse(process.env);
 
 const log = pino({ level: config.LOG_LEVEL });
 
+const kind: DataKind = config.STL_DATA_DIR ? 'match' : 'practice';
+const scenesDir = config.SCENES_DIR
+  ? fromRepository(config.SCENES_DIR)
+  : defaultScenesDir(fromRepository(config.STL_DATA_DIR));
+
 /** Without STL_DATA_DIR: practice scenes. With it but without an index: stop, rather than quietly show fiction. */
-function chooseScenes() {
-  if (!config.STL_DATA_DIR) return practiceScenes;
-  const dir = config.SCENES_DIR
-    ? fromRepository(config.SCENES_DIR)
-    : defaultScenesDir(fromRepository(config.STL_DATA_DIR));
+function chooseScenes(): SceneSource {
+  if (kind === 'practice') return practiceScenes;
+  const index = readSceneIndex(scenesDir);
+  log.info(
+    `${index.length} match scenes from ${scenesDir}. Licensed data: do not expose this server in public.`,
+  );
+  return matchScenes(index);
+}
+
+function openDatabase(): SqliteRooms {
+  const path = config.DB_PATH ? fromRepository(config.DB_PATH) : defaultDatabase(kind, scenesDir);
+  const rooms = SqliteRooms.open(path, kind);
+  log.info(`Sessions are saved in ${path}`);
+  return rooms;
+}
+
+function orStop<T>(start: () => T): T {
   try {
-    const index = readSceneIndex(dir);
-    log.info(`${index.length} match scenes from ${dir}. Licensed data: do not expose this server in public.`);
-    return matchScenes(index);
+    return start();
   } catch (error) {
     log.fatal(error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
 }
 
+const scenes = orStop(chooseScenes);
+const rooms = orStop(openDatabase);
 const service = new RoomService({
-  rooms: new MemoryRooms(),
-  scenes: chooseScenes(),
+  rooms,
+  scenes,
   clock: { now: () => Date.now() },
   secrets: nodeSecrets,
   feed: new MemoryFeed(),
 });
 const app = createApp({
   service,
-  sceneKind: config.STL_DATA_DIR ? 'match' : 'practice',
+  sceneKind: kind,
   onError: (error) => {
     log.error({ err: error }, 'unexpected error');
   },
@@ -62,6 +78,8 @@ const server = app.listen(config.PORT, () => {
 });
 for (const signal of ['SIGTERM', 'SIGINT'] as const)
   process.once(signal, () => {
-    server.close();
+    server.close(() => {
+      rooms.close();
+    });
     server.closeAllConnections();
   });

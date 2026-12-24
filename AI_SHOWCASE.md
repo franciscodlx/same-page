@@ -25,3 +25,23 @@ A running log, written as the work happens. It says which tool did what, includi
   by a second Claude session, which suggested the fix, and sent it back as a correction: say it on the coach view and on
   phones, because a professional coach would notice. It is now on screen, tested and in ADR 0007.
 - **Still to do by a person.** Compare one scene with the video of the match.
+
+## Iteration 3: the scene library (2026-12-23)
+
+- **Tool:** a JetBrains Air session in WebStorm 2026.3, running Claude (Opus 5.6). The agent worked with its own shell
+  and file tools. It did not use WebStorm's inspections, debugger or refactorings. The brief leaves Inspect Code and the
+  debugger to the owner, on the finished code; what they find is to be added here by the owner.
+- **What was asked.** Read the brief, show a plan before writing code, and let a coach choose opponent and scenes, with
+  sessions that survive a restart.
+- **What measuring first changed.** One opponent appears under three names, so opponents are grouped by ID. Another was
+  met in a single series, where the old picker would have found one scene. Scenes of one game are now allowed, in match
+  order, because "Dragons so far" in a later scene tells how an earlier one ended.
+- **What the plan found in our own code.** Saving sessions would have let anyone who guessed five letters read the
+  names in them. The data guard missed `.db` files and the files SQLite writes beside its database.
+- **What a person corrected.** The plan let the coach choose scenes without noticing that the players may be looking at
+  the same screen. The owner had the plan reviewed by a second Claude session, which suggested the corrections, and sent
+  them back: a warning there, and a test that no view reveals a scene before it opens. They also asked that every count
+  for an invented team says so, and that the stability of `node:sqlite` is quoted from the Node documentation instead
+  of from memory.
+- **What went wrong.** The agent's first check of a real restart proved nothing: it killed a wrapper process while the
+  old server kept answering. It noticed the leftover process, and repeated the check on the server itself.

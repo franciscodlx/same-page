@@ -1,7 +1,16 @@
-import { placeAt, proximity, ROLES, type Actor, type Role, type ZoneId } from '@same-page/core';
-import { type PracticeAnswer, type Scene } from '../../domain/room';
+import {
+  OBJECTIVE_NAMES,
+  placeAt,
+  proximity,
+  ROLES,
+  type Actor,
+  type ObjectiveKind,
+  type Role,
+  type ZoneId,
+} from '@same-page/core';
+import { type Opponent, type PracticeAnswer, type Scene } from '../../domain/room';
 import { isDead, LEAD_SECONDS, type Moment } from './moments';
-import { type GameTimeline, type ObjectiveKind, type Point, type Side, type TimelineTeam } from './timeline';
+import { type GameTimeline, type Point, type Side, type TimelineTeam } from './timeline';
 
 export interface TeamInGame {
   readonly team: TimelineTeam;
@@ -15,14 +24,12 @@ export interface SceneInput {
   readonly theirs: TeamInGame;
   /** Event and date, for the reveal. */
   readonly event: string;
+  /** The name the opponent goes by today. The one it had in the match would give away the season. */
+  readonly opponent: Opponent;
+  /** Must say nothing about the match: the setup screen and the phones receive it. */
+  readonly id: string;
 }
 
-const NAMES: Record<ObjectiveKind, string> = {
-  dragon: 'Dragon',
-  elder: 'Elder Dragon',
-  herald: 'Rift Herald',
-  baron: 'Baron',
-};
 const PITS: Record<ObjectiveKind, ZoneId> = {
   dragon: 'dragon_pit',
   elder: 'dragon_pit',
@@ -34,9 +41,9 @@ const OUR_HALF: readonly ZoneId[] = ['our_base', 'our_top_jungle', 'our_bot_jung
 const EDGE = 2.5;
 
 /** Fixed sentences with real numbers. Nothing about vision or minion waves: the feed has neither. */
-export function buildScene({ game, moment, ours, theirs, event }: SceneInput): Scene {
+export function buildScene({ game, moment, ours, theirs, event, opponent, id }: SceneInput): Scene {
   const { objective, frame } = moment;
-  const name = NAMES[objective.kind];
+  const name = OBJECTIVE_NAMES[objective.kind];
   const pit = PITS[objective.kind];
   const place = (id: string, at: Frame): Point =>
     toMap(at.positions.get(id) ?? game.bounds.min, game, ours.team.side);
@@ -59,8 +66,10 @@ export function buildScene({ game, moment, ours, theirs, event }: SceneInput): S
       .length;
 
   return {
+    kind: objective.kind,
+    opponent,
     brief: {
-      id: [game.seriesId, game.gameNumber, objective.kind, frame.t].join('-'),
+      id,
       title: titleOf(moment, name),
       gameClock: clock(frame.t),
       situation: situation(game, moment, ours.team, theirs.team, name),
@@ -132,14 +141,18 @@ function situation(
     if (we === 3) lines.push('This one gives us the soul.');
     if (they === 3) lines.push('This one gives them the soul.');
   }
-  lines.push(goldLine((frame.gold.get(ours.id) ?? 0) - (frame.gold.get(theirs.id) ?? 0)));
+  lines.push(goldLine(goldLead(frame, ours.id, theirs.id)));
   const fallen = (lostBy: Side) =>
     game.towers.filter((tower) => tower.t <= frame.t && tower.lostBy === lostBy).length;
   lines.push(`Towers taken: ${fallen(theirs.side)} by us, ${fallen(ours.side)} by them.`);
   return lines;
 }
 
-function goldLine(difference: number): string {
+/** Positive when our team has earned more. */
+export const goldLead = (frame: Frame, ours: string, theirs: string): number =>
+  (frame.gold.get(ours) ?? 0) - (frame.gold.get(theirs) ?? 0);
+
+export function goldLine(difference: number): string {
   const rounded = Math.round(Math.abs(difference) / 100) * 100;
   if (rounded === 0) return 'Gold is even.';
   return `We are ${rounded.toLocaleString('en-US')} gold ${difference > 0 ? 'ahead' : 'behind'}.`;

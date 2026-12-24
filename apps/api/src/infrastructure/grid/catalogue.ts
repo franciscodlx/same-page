@@ -9,8 +9,15 @@ export interface SeriesEntry {
 
 export class UnknownTeam extends Error {}
 
+export interface TeamSeries {
+  readonly teamId: string;
+  readonly series: readonly SeriesEntry[];
+  /** The name each team goes by today, by ID. */
+  readonly names: ReadonlyMap<string, string>;
+}
+
 /** Which League of Legends series a team played, from the index files. No feed is opened. */
-export function findSeries(dataDir: string, teamName: string): { teamId: string; series: SeriesEntry[] } {
+export function findSeries(dataDir: string, teamName: string): TeamSeries {
   const wanted = teamName.trim().toLowerCase();
   const teams = readCsv(join(dataDir, 'meta/teams.csv')).filter((row) => row['title'] === 'lol');
   const team = teams.find((row) =>
@@ -32,7 +39,8 @@ export function findSeries(dataDir: string, teamName: string): { teamId: string;
       { seriesId, path: join(dataDir, file), event: [event, start?.slice(0, 10)].filter(Boolean).join(', ') },
     ];
   });
-  return { teamId, series };
+  const names = new Map(teams.map((row) => [row['team_id'] ?? '', row['name'] ?? '']));
+  return { teamId, series, names };
 }
 
 function readCsv(path: string): Record<string, string>[] {

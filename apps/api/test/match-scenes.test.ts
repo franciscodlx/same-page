@@ -5,21 +5,20 @@ import { placeAt, type Role } from '@same-page/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findMoments } from '../src/application/scenes/moments';
 import { inferRoles } from '../src/application/scenes/roles';
-import { scenesFromGame, type IndexedScene } from '../src/application/scenes/scenes-from-game';
+import { SCENES_PER_ROOM, type LibraryScene } from '../src/application/library';
+import { scenesFromGame } from '../src/application/scenes/scenes-from-game';
 import { type GameTimeline } from '../src/application/scenes/timeline';
 import { findSeries, UnknownTeam } from '../src/infrastructure/grid/catalogue';
 import { readFeed } from '../src/infrastructure/grid/feed';
 import {
   defaultScenesDir,
-  fromRepository,
   INDEX_FILE,
-  isInsideRepository,
   matchScenes,
   readSceneIndex,
-  SCENES_PER_ROOM,
   writeSceneIndex,
 } from '../src/infrastructure/grid/scene-index';
 import { readGames } from '../src/infrastructure/grid/series-reader';
+import { fromRepository, isInsideRepository } from '../src/infrastructure/repository-path';
 import { makeService } from './support';
 import { writeDataset } from './synthetic/dataset';
 import { FOXES, OWLS, plain, stream, syntheticFeed, type FeedOptions } from './synthetic/feed';
@@ -28,8 +27,15 @@ const read = async (options?: FeedOptions): Promise<GameTimeline> => {
   const [game] = await readGames(stream(syntheticFeed(options)));
   return game!;
 };
-const scenes = async (options?: FeedOptions): Promise<IndexedScene[]> =>
-  scenesFromGame(await read(options), FOXES, 'Harbor Cup, 2030-01-01')!;
+let ids = 0;
+const context = (teamId = FOXES, event = '') => ({
+  teamId,
+  event,
+  nameOf: (id: string) => (id === OWLS ? 'Granite Owls Today' : undefined),
+  newId: () => `scene-${++ids}`,
+});
+const scenes = async (options?: FeedOptions): Promise<LibraryScene[]> =>
+  scenesFromGame(await read(options), context(FOXES, 'Harbor Cup, 2030-01-01'))!;
 
 describe('reading a feed', () => {
   it('keeps what a partial state leaves out', async () => {
@@ -72,7 +78,7 @@ describe('roles', () => {
   });
 
   it('leave the game out when there is any doubt', async () => {
-    expect(scenesFromGame(await read({ doubtfulMid: true }), FOXES, '')).toBeNull();
+    expect(scenesFromGame(await read({ doubtfulMid: true }), context())).toBeNull();
     const game = await read();
     const [team] = game.teams;
     const change = (edit: (p: (typeof team & object)['players'][number]) => object) =>
@@ -82,7 +88,7 @@ describe('roles', () => {
     expect(change(() => ({ supportItem: false }))).toBeNull();
     expect(inferRoles(game, { ...team!, players: team!.players.slice(1) })).toBeNull();
     expect(inferRoles({ ...game, frames: [] }, team!)).toBeNull();
-    expect(scenesFromGame(game, 'nobody', '')).toBeNull();
+    expect(scenesFromGame(game, context('nobody'))).toBeNull();
   });
 });
 
@@ -132,12 +138,21 @@ describe('scenes', () => {
       expect(JSON.stringify(scene.brief)).not.toMatch(/vision|ward|wave|minion|last seen/i);
   });
 
+  it('know the opponent by ID and by the name it has today, and where they come from', async () => {
+    const [dragon, baron] = await scenes();
+    expect(dragon).toMatchObject({ seriesId: '9000001', game: 1, at: 260, gold: 260 });
+    expect(dragon?.scene.opponent).toEqual({ id: OWLS, name: 'Granite Owls Today' });
+    expect([dragon?.scene.kind, baron?.scene.kind]).toEqual(['dragon', 'baron']);
+    // The setup screen receives the ID, so it must not name the series.
+    expect(dragon?.scene.brief.id).not.toContain('9000001');
+  });
+
   it('say when a dragon gives the soul', async () => {
     const game = await read();
     const earlier = [10, 20, 30].map(
       (t) => ({ kind: 'dragon', due: 0, taken: { t, teamId: OWLS } }) as const,
     );
-    const soul = scenesFromGame({ ...game, objectives: [...earlier, ...game.objectives] }, FOXES, '')!;
+    const soul = scenesFromGame({ ...game, objectives: [...earlier, ...game.objectives] }, context())!;
     const lines = soul.flatMap(({ scene }) => scene.brief.situation);
     expect(lines).toContain('Dragons so far: 0 for us, 3 for them.');
     expect(lines).toContain('This one gives them the soul.');
@@ -181,7 +196,8 @@ describe('the index', () => {
 
   it('finds the series of a team by any of its names', () => {
     for (const name of ['harbor foxes', 'Old Foxes']) {
-      const { teamId, series } = findSeries(join(dir, 'data'), name);
+      const { teamId, series, names } = findSeries(join(dir, 'data'), name);
+      expect(names.get(OWLS)).toBe('Granite Owls');
       expect(teamId).toBe(FOXES);
       expect(series.map((s) => [s.seriesId, s.event])).toEqual([
         ['9000001', 'Harbor Cup, 2030-01-01'],
@@ -192,9 +208,10 @@ describe('the index', () => {
   });
 
   it('goes from compressed feeds to a file and back', async () => {
-    const built: IndexedScene[] = [];
+    const built: LibraryScene[] = [];
     for (const { path, event } of findSeries(join(dir, 'data'), 'Harbor Foxes').series)
-      for (const game of await readGames(readFeed(path))) built.push(...scenesFromGame(game, FOXES, event)!);
+      for (const game of await readGames(readFeed(path)))
+        built.push(...scenesFromGame(game, context(FOXES, event))!);
     expect(built).toHaveLength(4);
     const out = defaultScenesDir(join(dir, 'data'));
     expect(out).toBe(join(dir, 'same-page-scenes'));
@@ -205,8 +222,14 @@ describe('the index', () => {
   it('fails clearly without a feed or an index', async () => {
     await expect(readGames(readFeed(join(dir, 'missing.zst')))).rejects.toThrow('ENOENT');
     expect(() => readSceneIndex(join(dir, 'nowhere'))).toThrow('pnpm scenes:build');
-    writeFileSync(join(dir, INDEX_FILE), '{"scenes":[]}');
+    writeFileSync(join(dir, INDEX_FILE), '{"format":2,"team":"x","scenes":[]}');
     expect(() => readSceneIndex(dir)).toThrow();
+  });
+
+  it('stops on an index from before opponents were in it, and says what to run', () => {
+    const old = { team: 'Harbor Foxes', notice: '', scenes: [{ seriesId: '1', kind: 'dragon', scene: {} }] };
+    writeFileSync(join(dir, INDEX_FILE), JSON.stringify(old));
+    expect(() => readSceneIndex(dir)).toThrow('pnpm scenes:build --team "Harbor Foxes"');
   });
 
   it('never writes inside the repository, not even through a link', () => {
@@ -217,40 +240,61 @@ describe('the index', () => {
     expect(() => writeSceneIndex(join(dir, 'link/sub'), 'x', [])).toThrow('inside the repository');
     expect(() => writeSceneIndex(inside, 'x', [])).toThrow('inside the repository');
     expect(existsSync(inside)).toBe(false);
+    symlinkSync(fromRepository('docs/not-here'), join(dir, 'broken'));
+    expect(isInsideRepository(join(dir, 'broken'))).toBe(true);
   });
 });
 
 describe('match scenes in a room', () => {
   const index = async () => {
     const [dragon, baron] = await scenes({ foxesSide: 'red' });
-    return Array.from({ length: 8 }, (_, i) => [
-      { ...dragon!, seriesId: `s${i}` },
-      { ...baron!, seriesId: `s${i}` },
-    ]).flat();
+    const copy = (item: LibraryScene, seriesId: string): LibraryScene => ({
+      ...item,
+      seriesId,
+      scene: { ...item.scene, brief: { ...item.scene.brief, id: `${item.scene.kind}-${seriesId}` } },
+    });
+    return Array.from({ length: 8 }, (_, i) => [copy(dragon!, `s${i}`), copy(baron!, `s${i}`)]).flat();
   };
+  const SECRETS = /Harbor|Granite|Cup|2030|9000001|took|outcome|teammateSpot|confidence|practice":\{/;
 
-  it('come from different series and mix objectives', async () => {
-    const items = await index();
-    const picked = matchScenes(items, () => 0.5).scenes();
-    expect(picked).toHaveLength(SCENES_PER_ROOM);
-    expect(new Set(picked.map((s) => s.brief.title)).size).toBe(2);
-    expect(matchScenes(items.slice(0, 2)).scenes()).toHaveLength(1);
-  });
-
-  it('blind answers: nobody can tell which match it is before the reveal', async () => {
+  async function openScene(opponentId?: string) {
     const { service } = makeService(matchScenes(await index()));
-    const { code, coachToken } = service.create(null);
+    const { code, coachToken } = service.create({ secondsPerScene: null, opponentId });
     const player = service.join(code, 'top', 'Ana').playerToken;
     service.fillWithPractice(code, coachToken);
+    const lobby = service.coach(code, coachToken);
     service.next(code, coachToken);
-    const secrets = /Harbor|Granite|Owls|Cup|2030|9000001|took|outcome|teammateSpot|confidence|practice":\{/;
-    for (const view of [service.look(code), service.player(code, player), service.coach(code, coachToken)]) {
-      expect(JSON.stringify(view)).not.toMatch(secrets);
-      expect(view.scene?.brief.mirrored).toBe(true);
+    const views = [service.look(code), service.player(code, player), service.coach(code, coachToken)];
+    return { lobby, views, reveal: () => service.reveal(code, coachToken).scene?.reveal, service };
+  }
+
+  it('blind answers: nobody can tell which match it is before the reveal', async () => {
+    const { lobby, views, reveal } = await openScene();
+    for (const view of [lobby, ...views]) {
+      expect(JSON.stringify(view)).not.toMatch(SECRETS);
+      expect(view.opponent).toBeNull();
+      expect(view.totalScenes).toBe(SCENES_PER_ROOM);
     }
-    const { scene } = service.reveal(code, coachToken);
-    expect(scene?.reveal?.match).toBe(
+    expect(views.every((view) => view.scene?.brief.mirrored)).toBe(true);
+    expect(reveal()?.match).toBe(
       'Harbor Foxes vs Granite Owls, game 1. Harbor Cup, 2030-01-01. Match data: GRID.',
     );
+  });
+
+  it('blind answers: the opponent the coach chose is named, and nothing else about the match', async () => {
+    const { lobby, views } = await openScene(OWLS);
+    for (const view of [lobby, ...views]) {
+      const { opponent, ...rest } = view;
+      expect(opponent).toBe('Granite Owls Today');
+      expect(JSON.stringify(rest)).not.toMatch(SECRETS);
+    }
+  });
+
+  it('blind answers: what the coach sees while choosing has no match, outcome or series', async () => {
+    const { service } = await openScene();
+    const choices = service.suggest({ count: 5, keep: [], avoid: [] });
+    expect(choices).toHaveLength(5);
+    expect(Object.keys(choices[0]!)).toEqual(['id', 'title', 'gameClock', 'gold']);
+    expect(JSON.stringify(choices)).not.toMatch(SECRETS);
   });
 });

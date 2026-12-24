@@ -44,10 +44,28 @@ pnpm build
 pnpm --filter @same-page/api start   # http://localhost:7360
 ```
 
+Sessions are saved in `~/.same-page/practice.sqlite`, outside this folder. `DB_PATH` changes it.
+
 Open a room, choose **Fill empty seats with practice teammates**, and start. To answer as a player too, open
 `/play/<code>` in a second window before you fill the seats.
 
 For development, `pnpm dev` runs the API on 7360 and the web app with hot reload on 7361.
+
+### Choose the opponent and the scenes
+
+**Choose opponent and scenes** on the start page answers one question: which five moments do we spend the next 20
+minutes on? Pick an opponent and an objective, both optional. Each choice says how much evidence there is, in counts,
+with a warning under three series. Then swap or remove any of the five suggested scenes and open the room.
+
+Prepare it before your players can see the screen: a scene someone has already seen is no longer answered alone. Once
+the room is open, no screen shows anything about the scenes to come.
+
+The practice library has two fictional opponents, and every count says "Fictional teams, sample data".
+
+**Past sessions** brings back the review order of finished sessions, only in the browser that opened them
+([ADR 0008](docs/adr/0008-sessions-in-sqlite.md)).
+
+![Choosing five moments against a fictional opponent](docs/screenshots/10-setup.png)
 
 ### With real matches
 
@@ -60,7 +78,10 @@ pnpm build
 pnpm --filter @same-page/api start
 ```
 
-Each room gets five scenes from different series. How they are chosen, and why a red side map is mirrored, is in
+Run `pnpm scenes:build` again if you built the scenes before iteration 3: the server stops and says so. Sessions played
+with real scenes contain licensed data, so they are saved next to those scenes, never in this repository.
+
+Each room gets five scenes, from different series when there are enough. How they are chosen, and why a red side map is mirrored, is in
 [ADR 0007](docs/adr/0007-moments-roles-and-the-mirrored-map.md). Without `STL_DATA_DIR` you get the practice scenes.
 
 ## Checks
@@ -78,8 +99,8 @@ Each room gets five scenes from different series. How they are chosen, and why a
 packages/core        Pure rules: places on the map, pairing, alignment, review order. No dependencies.
 apps/api/src
   domain             The room: seats, rounds, blind answers, deadlines
-  application        Use cases, ports, the views each person is allowed to see, and scenes from a match
-  infrastructure     In-memory rooms, change feed, tokens, practice scenes, GRID feed reader
+  application        Use cases, ports, the scene library, the views each person may see, and scenes from a match
+  infrastructure     SQLite rooms, change feed, tokens, practice scenes, GRID feed reader
   presentation       HTTP and the event stream
 apps/web             React: shared screen and phone
 ```
@@ -95,7 +116,7 @@ registered participants only, so it is never stored here ([ADR 0005](docs/adr/00
 
 - [x] **1. The room.** Blind answers, reveal, review order, practice teammates, accessible map
 - [x] **2. Real scenes.** Find objective moments in the GRID feeds and freeze them: positions, clock, gold, outcome
-- [ ] **3. Scene library.** The coach picks an opponent and gets scenes from that team's matches, with sample sizes;
+- [x] **3. Scene library.** The coach picks an opponent and gets scenes from that team's matches, with sample sizes;
       sessions stored in SQLite
 - [ ] **4. Trend.** The same situation weeks later: is the team closer than before?
 - [ ] **5. Reasons.** Players add one line or a voice note, and a model groups why they disagreed. Optional

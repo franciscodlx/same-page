@@ -1,6 +1,8 @@
-import { type Answer, type Role } from '@same-page/core';
+import { type Answer, type ObjectiveKind, type Role } from '@same-page/core';
+import { type LibraryView, type SceneChoice } from '../../api/src/application/library';
 import { type CoachView, type PlayerView, type RoomView } from '../../api/src/application/views';
 
+export type { LibraryView, SceneChoice };
 export type { CoachView, PlayerView, RoomView };
 export type { ReviewItem, SceneView, SeatView } from '../../api/src/application/views';
 
@@ -13,8 +15,14 @@ const MESSAGES: Record<string, string> = {
   no_open_scene: 'This scene is already closed.',
   not_in_scene: 'You joined during this scene. You play from the next one.',
   room_finished: 'This session has ended.',
+  unknown_scene: 'The scene library changed. Reload this page and choose again.',
   too_many_rooms: 'Too many rooms are open right now. Try again in a few minutes.',
 };
+
+export interface SceneFilter {
+  readonly opponentId?: string | undefined;
+  readonly kind?: ObjectiveKind | undefined;
+}
 
 export class ApiError extends Error {
   constructor(readonly code: string) {
@@ -25,7 +33,7 @@ export class ApiError extends Error {
 async function call<T>(method: string, path: string, token?: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api/rooms${path}`, {
+    response = await fetch(`/api${path}`, {
       method,
       headers: {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -42,19 +50,23 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
 }
 
 export const api = {
-  create: (secondsPerScene: number | null) =>
-    call<{ code: string; coachToken: string }>('POST', '', undefined, { secondsPerScene }),
-  look: (code: string) => call<RoomView>('GET', `/${code}`),
+  library: (opponentId?: string) =>
+    call<LibraryView>('GET', `/library${opponentId ? `?${new URLSearchParams({ opponentId })}` : ''}`),
+  suggest: (options: SceneFilter & { count: number; keep: readonly string[]; avoid: readonly string[] }) =>
+    call<SceneChoice[]>('POST', '/library/suggestions', undefined, options),
+  create: (options: SceneFilter & { secondsPerScene: number | null; sceneIds?: readonly string[] }) =>
+    call<{ code: string; coachToken: string }>('POST', '/rooms', undefined, options),
+  look: (code: string) => call<RoomView>('GET', `/rooms/${code}`),
   join: (code: string, role: Role, name: string) =>
-    call<{ playerToken: string }>('POST', `/${code}/seats`, undefined, { role, name }),
-  coach: (code: string, token: string) => call<CoachView>('GET', `/${code}/coach`, token),
+    call<{ playerToken: string }>('POST', `/rooms/${code}/seats`, undefined, { role, name }),
+  coach: (code: string, token: string) => call<CoachView>('GET', `/rooms/${code}/coach`, token),
   command: (code: string, token: string, name: 'practice' | 'next' | 'reveal' | 'finish') =>
-    call<CoachView>('POST', `/${code}/${name}`, token),
+    call<CoachView>('POST', `/rooms/${code}/${name}`, token),
   freeSeat: (code: string, token: string, role: Role) =>
-    call<CoachView>('DELETE', `/${code}/seats/${role}`, token),
-  player: (code: string, token: string) => call<PlayerView>('GET', `/${code}/player`, token),
+    call<CoachView>('DELETE', `/rooms/${code}/seats/${role}`, token),
+  player: (code: string, token: string) => call<PlayerView>('GET', `/rooms/${code}/player`, token),
   answer: (code: string, token: string, answer: Answer) =>
-    call<PlayerView>('PUT', `/${code}/answer`, token, answer),
+    call<PlayerView>('PUT', `/rooms/${code}/answer`, token, answer),
 };
 
 /** Calls `onChange` on every (re)connection too, so nothing is missed while the phone slept. */
@@ -73,6 +85,8 @@ export const tokens = {
   set: (kind: 'coach' | 'player', code: string, token: string) => {
     localStorage.setItem(key(kind, code), token);
   },
+  /** Every room this browser opened as coach. Its tokens are the only way back into those sessions. */
+  coachCodes: () => Object.keys(localStorage).flatMap((name) => name.split('same-page:coach:')[1] ?? []),
   clear: (kind: 'coach' | 'player', code: string) => {
     localStorage.removeItem(key(kind, code));
   },

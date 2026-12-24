@@ -402,6 +402,79 @@ fieldset {
   font-weight: 700;
 }
 
+.links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+.links a {
+  padding-block: 0.4rem;
+}
+
+/* Choosing scenes, and past sessions */
+.setup {
+  max-width: 56rem;
+}
+.setup form,
+.setup section {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+.setup section {
+  gap: 0.5rem;
+  width: 100%;
+}
+.setup h2:focus {
+  outline: none;
+}
+.warning {
+  border-left: 5px solid var(--close);
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 100%;
+}
+.field select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.picks,
+.sessions {
+  list-style: none;
+  padding: 0;
+  width: 100%;
+}
+.picks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px solid var(--line);
+  padding-block: 0.75rem;
+}
+.picks li > div {
+  flex: 1 1 16rem;
+}
+.picks h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.sessions li {
+  display: grid;
+  border-top: 1px solid var(--line);
+  padding-block: 0.75rem;
+}
+.sessions a {
+  font-weight: 650;
+}
+
 /* Shared screen */
 .coach {
   max-width: 90rem;

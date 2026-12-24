@@ -42,16 +42,14 @@ test('one person can try a whole session with practice teammates', async ({ page
   await expect(page.getByRole('button', { name: 'Start the first scene' })).toBeDisabled();
   await page.getByRole('button', { name: 'Fill empty seats with practice teammates' }).click();
   await page.getByRole('button', { name: 'Start the first scene' }).click();
-  for (let scene = 1; scene <= 4; scene++) {
-    await expect(page.getByText(`Scene ${scene} of 4`)).toBeVisible();
+  for (let scene = 1; scene <= 5; scene++) {
+    await expect(page.getByText(`Scene ${scene} of 5`)).toBeVisible();
     await page.getByRole('button', { name: 'Reveal the answers' }).click();
-    if (scene < 4) await page.getByRole('button', { name: 'Next scene' }).click();
+    if (scene < 5) await page.getByRole('button', { name: 'Next scene' }).click();
   }
   await page.getByRole('button', { name: 'End and see what to review' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Review 3 of 4 scenes, in this order');
-  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(
-    'Second dragon, top wave crashing',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Review 4 of 5 scenes, in this order');
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Behind, and they start Baron');
   await expectAccessible(page);
 });
 

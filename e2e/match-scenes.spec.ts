@@ -41,6 +41,16 @@ test('a red side scene says the map is mirrored, on the coach view and on phones
   }
 });
 
+test('real evidence is not called fictional, and few series come with a warning', async ({ page }) => {
+  await page.goto('/setup');
+  await page
+    .getByLabel('Opponent')
+    .selectOption({ label: 'Granite Owls: 4 scenes from 2 games in 2 series' });
+  await expect(page.getByText('Few matches: treat this as practice, not as a pattern.')).toBeVisible();
+  await expect(page.getByText('Fictional')).toHaveCount(0);
+  await expect(page.getByText('Harbor')).toHaveCount(0);
+});
+
 test('a scene without a mirrored map does not mention it', async ({ browser }) => {
   const context = await browser.newContext({
     ...devices['Desktop Chrome'],

@@ -49,13 +49,18 @@ export interface ReviewItem {
 export interface RoomView {
   readonly code: string;
   readonly phase: Phase;
+  /** How many, and nothing about the ones that have not been opened (ADR 0002). */
   readonly totalScenes: number;
+  /** Only when the coach prepared for one. */
+  readonly opponent: string | null;
+  readonly fictional: boolean;
   readonly serverNow: number;
   readonly seats: readonly SeatView[];
   readonly scene: SceneView | null;
 }
 
 export interface CoachView extends RoomView {
+  readonly createdAt: number;
   /** Revealed scenes, what to review first on top. */
   readonly review: readonly ReviewItem[];
 }
@@ -72,6 +77,8 @@ export function roomView(room: Room, now: number): RoomView {
     code: room.code,
     phase: phaseOf(room),
     totalScenes: room.scenes.length,
+    opponent: room.opponent?.name ?? null,
+    fictional: room.fictional,
     serverNow: now,
     seats: ROLES.map((role) => {
       const seat = room.seats[role];
@@ -108,7 +115,7 @@ export function coachView(room: Room, now: number): CoachView {
       brief: sceneOf(room, round).brief,
       alignment: alignmentOf(round),
     }));
-  return { ...roomView(room, now), review: reviewOrder(review) };
+  return { ...roomView(room, now), createdAt: room.createdAt, review: reviewOrder(review) };
 }
 
 export function playerView(room: Room, role: Role, now: number): PlayerView {

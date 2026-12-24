@@ -6,6 +6,7 @@ import {
   type Alignment,
   type Answer,
   type Answers,
+  type ObjectiveKind,
   type Pairing,
   type Role,
   type SceneBrief,
@@ -21,7 +22,14 @@ export interface PracticeAnswer {
   readonly misreads?: Partial<Record<Role, ZoneId>>;
 }
 
+export interface Opponent {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface Scene {
+  readonly kind: ObjectiveKind;
+  readonly opponent: Opponent;
   readonly brief: SceneBrief;
   /** What the team in the match did. Shown after the reveal, as a fact and not as the right answer. */
   readonly outcome: string;
@@ -52,6 +60,10 @@ export interface Room {
   readonly createdAt: number;
   readonly secondsPerScene: number | null;
   readonly scenes: readonly Scene[];
+  /** Only when the coach chose one. It may be named before the reveal; anything else about the match may not. */
+  readonly opponent: Opponent | null;
+  /** The teams are invented, and every screen that counts something must say so. */
+  readonly fictional: boolean;
   readonly seats: Partial<Record<Role, Seat>>;
   readonly rounds: readonly Round[];
   readonly finished: boolean;

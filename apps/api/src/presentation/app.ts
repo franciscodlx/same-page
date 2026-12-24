@@ -1,12 +1,32 @@
-import { ROLES, ZONE_IDS } from '@same-page/core';
+import { OBJECTIVE_KINDS, ROLES, ZONE_IDS } from '@same-page/core';
 import express, { type ErrorRequestHandler, type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { z } from 'zod';
-import { NotAllowed, RoomNotFound, TooManyRooms, type RoomService } from '../application/room-service';
+import { SCENES_PER_ROOM } from '../application/library';
+import {
+  NotAllowed,
+  RoomNotFound,
+  TooManyRooms,
+  UnknownScene,
+  type RoomService,
+} from '../application/room-service';
 import { RoomError } from '../domain/room';
 
 const roleSchema = z.enum(ROLES);
-const createSchema = z.object({ secondsPerScene: z.number().int().min(15).max(300).nullable() });
+const idSchema = z.string().min(1).max(40);
+const filterSchema = z.object({
+  opponentId: idSchema.optional(),
+  kind: z.enum(OBJECTIVE_KINDS).optional(),
+});
+const createSchema = filterSchema.extend({
+  secondsPerScene: z.number().int().min(15).max(300).nullable(),
+  sceneIds: z.array(idSchema).min(1).max(SCENES_PER_ROOM).optional(),
+});
+const suggestSchema = filterSchema.extend({
+  count: z.number().int().min(1).max(SCENES_PER_ROOM),
+  keep: z.array(idSchema).max(SCENES_PER_ROOM).default([]),
+  avoid: z.array(idSchema).max(100).default([]),
+});
 const joinSchema = z.object({ role: roleSchema, name: z.string().trim().min(1).max(24) });
 const answerSchema = z.object({
   call: z.string().max(40),
@@ -49,8 +69,16 @@ export function createApp({
     next();
   });
 
+  // For the coach, before a room exists. Neither answer names a match or an outcome.
+  api.get('/library', (req, res) => {
+    res.json(service.library(filterSchema.parse(req.query).opponentId));
+  });
+  api.post('/library/suggestions', (req, res) => {
+    res.json(service.suggest(suggestSchema.parse(req.body)));
+  });
+
   api.post('/rooms', (req, res) => {
-    res.status(201).json(service.create(createSchema.parse(req.body).secondsPerScene));
+    res.status(201).json(service.create(createSchema.parse(req.body)));
   });
   api.get('/rooms/:code', (req, res) => {
     res.json(service.look(codeOf(req)));
@@ -134,6 +162,7 @@ function describe(error: unknown): { status: number; code: string } {
   if (error instanceof RoomError) return { status: 409, code: error.code };
   if (error instanceof RoomNotFound) return { status: 404, code: 'room_not_found' };
   if (error instanceof NotAllowed) return { status: 403, code: 'not_allowed' };
+  if (error instanceof UnknownScene) return { status: 409, code: 'unknown_scene' };
   if (error instanceof TooManyRooms) return { status: 503, code: 'too_many_rooms' };
   if (error instanceof z.ZodError) return { status: 400, code: 'bad_request' };
   // body-parser errors (broken or oversized JSON) carry their own 4xx status.

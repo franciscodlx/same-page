@@ -14,7 +14,10 @@ Judged equally on JetBrains use and implementation, design, impact, idea and pre
   the owner has confirmed their hackathon registration.
 - **Blind answers (ADR 0002).** Before the reveal, no view may contain another player's answer or the outcome, and that
   includes the coach. The event stream carries no data. A new view field needs a case in the "blind answers" test.
-  The name of a real match counts as the outcome.
+  The name of a real match counts as the outcome. The opponent may be named only if the coach chose it.
+- **No scene before its time (ADR 0002).** No room view may say anything about scenes that have not been opened.
+- **Invented is labelled.** Sample sizes are written only by `evidenceText`, which marks fictional teams.
+- **Database (ADR 0008).** Always outside the repository. It may hold licensed data: never copy or attach it.
 - **Explainable status (ADR 0003).** Counts only: no weights, no percentages, no model deciding. Never rank players.
 - **The outcome is a fact, not the right answer (ADR 0004).**
 - **Accessible first.** Native controls, named places instead of free taps, never colour alone, reduced motion, no time

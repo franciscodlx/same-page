@@ -35,14 +35,14 @@ describe('HTTP', () => {
   });
 
   it('accepts the code in lower case and hides framework details', async () => {
-    const { code } = service.create(null);
+    const { code } = service.create({ secondsPerScene: null });
     const res = await request(app).get(`/api/rooms/${code.toLowerCase()}`).expect(200);
     expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.headers['cache-control']).toBe('no-store');
   });
 
   it('answers problems with a code and no internals', async () => {
-    const { code } = service.create(null);
+    const { code } = service.create({ secondsPerScene: null });
     const cases = [
       [request(app).get('/api/rooms/ZZZZZ'), 404, 'room_not_found'],
       [request(app).get('/api/nothing'), 404, 'not_found'],
@@ -68,7 +68,7 @@ describe('HTTP', () => {
   });
 
   it('streams that something changed, without data', async () => {
-    const { code } = service.create(null);
+    const { code } = service.create({ secondsPerScene: null });
     const server = app.listen(0);
     try {
       const { port } = server.address() as AddressInfo;

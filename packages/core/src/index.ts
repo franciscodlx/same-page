@@ -1,4 +1,5 @@
 export * from './alignment';
+export * from './evidence';
 export * from './headline';
 export * from './roles';
 export * from './scene';

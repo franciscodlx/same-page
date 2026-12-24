@@ -4,7 +4,11 @@ import { createRoot } from 'react-dom/client';
 import { Coach } from './pages/Coach';
 import { Home } from './pages/Home';
 import { Play } from './pages/Play';
+import { Sessions } from './pages/Sessions';
+import { Setup } from './pages/Setup';
 import './style.css';
+
+const TITLES: Record<string, string> = { setup: 'Prepare a session', sessions: 'Past sessions' };
 
 function App() {
   const [path, setPath] = useState(location.pathname);
@@ -17,16 +21,18 @@ function App() {
       removeEventListener('popstate', onPop);
     };
   }, []);
-  const go = (next: string) => {
-    history.pushState(null, '', next);
+  const go = (next: string, replace = false) => {
+    if (replace) history.replaceState(null, '', next);
+    else history.pushState(null, '', next);
     setPath(next);
   };
 
   const [, page, rawCode = ''] = path.split('/');
   const code = rawCode.toUpperCase();
   useEffect(() => {
-    document.title = code ? `Room ${code} | Same Page` : 'Same Page';
-  }, [code]);
+    const title = code ? `Room ${code}` : page && TITLES[page];
+    document.title = title ? `${title} | Same Page` : 'Same Page';
+  }, [page, code]);
 
   return (
     <>
@@ -35,7 +41,9 @@ function App() {
       </header>
       {page === 'coach' && code ? <Coach key={code} code={code} /> : null}
       {page === 'play' && code ? <Play key={code} code={code} /> : null}
-      {!code ? <Home go={go} /> : null}
+      {page === 'setup' && <Setup go={go} />}
+      {page === 'sessions' && <Sessions />}
+      {!code && !TITLES[page ?? ''] ? <Home go={go} /> : null}
     </>
   );
 }

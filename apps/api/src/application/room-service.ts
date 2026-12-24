@@ -9,15 +9,44 @@ import {
   takeSeat,
   type Room,
 } from '../domain/room';
+import {
+  choiceOf,
+  idOf,
+  inPlayOrder,
+  libraryView,
+  matching,
+  SCENES_PER_ROOM,
+  suggest,
+  type LibraryScene,
+  type LibraryView,
+  type SceneChoice,
+  type SceneFilter,
+} from './library';
 import { type ChangeFeed, type Clock, type RoomRepository, type SceneSource, type Secrets } from './ports';
 import { coachView, playerView, roomView, type CoachView, type PlayerView, type RoomView } from './views';
 
 export class RoomNotFound extends Error {}
 export class NotAllowed extends Error {}
 export class TooManyRooms extends Error {}
+/** The library was rebuilt since the coach chose, or nothing matches the filter. */
+export class UnknownScene extends Error {}
 
 export const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
 export const MAX_ROOMS = 500;
+
+export interface RoomOptions extends SceneFilter {
+  readonly secondsPerScene: number | null;
+  /** What the coach chose. Without it, the room gets a suggestion for the filter. */
+  readonly sceneIds?: readonly string[] | undefined;
+}
+
+export interface SuggestOptions extends SceneFilter {
+  readonly count: number;
+  /** Already on the list: the new ones should not repeat their series. */
+  readonly keep: readonly string[];
+  /** Turned down before. */
+  readonly avoid: readonly string[];
+}
 
 export interface RoomServiceDeps {
   readonly rooms: RoomRepository;
@@ -30,8 +59,24 @@ export interface RoomServiceDeps {
 export class RoomService {
   constructor(private readonly deps: RoomServiceDeps) {}
 
-  create(secondsPerScene: number | null): { code: string; coachToken: string } {
+  library(opponentId?: string): LibraryView {
+    const { scenes } = this.deps;
+    return libraryView(scenes.scenes(), scenes.fictional, opponentId);
+  }
+
+  suggest({ count, keep, avoid, ...filter }: SuggestOptions): SceneChoice[] {
+    const { scenes } = this.deps;
+    const candidates = matching(scenes.scenes(), filter).filter(
+      (item) => !keep.includes(idOf(item)) && !avoid.includes(idOf(item)),
+    );
+    return suggest(candidates, count, () => scenes.random(), this.pick(keep)).map(choiceOf);
+  }
+
+  create({ secondsPerScene, sceneIds, ...filter }: RoomOptions): { code: string; coachToken: string } {
     const { rooms, secrets, clock, scenes } = this.deps;
+    const matches = matching(scenes.scenes(), filter);
+    const chosen = sceneIds ? this.pick(sceneIds) : suggest(matches, SCENES_PER_ROOM, () => scenes.random());
+    if (chosen.length === 0 || chosen.some((item) => !matches.includes(item))) throw new UnknownScene();
     if (rooms.prune(clock.now() - ROOM_TTL_MS) >= MAX_ROOMS) throw new TooManyRooms();
     let code = secrets.roomCode();
     while (rooms.find(code)) code = secrets.roomCode();
@@ -41,7 +86,9 @@ export class RoomService {
       coachTokenHash: secrets.hash(coachToken),
       createdAt: clock.now(),
       secondsPerScene,
-      scenes: scenes.scenes(),
+      scenes: inPlayOrder(chosen).map(({ scene }) => scene),
+      opponent: (filter.opponentId && chosen[0]?.scene.opponent) || null,
+      fictional: scenes.fictional,
       seats: {},
       rounds: [],
       finished: false,
@@ -50,12 +97,12 @@ export class RoomService {
   }
 
   look(code: string): RoomView {
-    return roomView(this.room(code), this.deps.clock.now());
+    return roomView(this.liveRoom(code), this.deps.clock.now());
   }
 
   join(code: string, role: Role, name: string): { playerToken: string } {
     const playerToken = this.deps.secrets.token();
-    this.save(takeSeat(this.room(code), role, { name, tokenHash: this.deps.secrets.hash(playerToken) }));
+    this.save(takeSeat(this.liveRoom(code), role, { name, tokenHash: this.deps.secrets.hash(playerToken) }));
     return { playerToken };
   }
 
@@ -95,7 +142,7 @@ export class RoomService {
   }
 
   watch(code: string, listener: () => void): () => void {
-    this.room(code);
+    this.liveRoom(code);
     return this.deps.feed.subscribe(code, listener);
   }
 
@@ -109,20 +156,36 @@ export class RoomService {
     return room;
   }
 
-  private room(code: string): Room {
+  private pick(ids: readonly string[]): LibraryScene[] {
+    const byId = new Map(this.deps.scenes.scenes().map((item) => [idOf(item), item]));
+    return [...new Set(ids)].map((id) => {
+      const item = byId.get(id);
+      if (!item) throw new UnknownScene();
+      return item;
+    });
+  }
+
+  private expired(room: Room): boolean {
+    return this.deps.clock.now() - room.createdAt > ROOM_TTL_MS;
+  }
+
+  /** For anyone with the code. Five letters can be guessed, so after six hours they open nothing (ADR 0008). */
+  private liveRoom(code: string): Room {
     const room = this.deps.rooms.find(code);
-    if (!room) throw new RoomNotFound();
+    if (!room || this.expired(room)) throw new RoomNotFound();
     return room;
   }
 
+  /** A finished session never expires for its coach. */
   private asCoach(code: string, token: string): Room {
-    const room = this.room(code);
+    const room = this.deps.rooms.find(code);
+    if (!room || (!room.finished && this.expired(room))) throw new RoomNotFound();
     if (this.deps.secrets.hash(token) !== room.coachTokenHash) throw new NotAllowed();
     return room;
   }
 
   private asPlayer(code: string, token: string): { room: Room; role: Role } {
-    const room = this.room(code);
+    const room = this.liveRoom(code);
     const hash = this.deps.secrets.hash(token);
     const role = ROLES.find((r) => room.seats[r]?.tokenHash === hash);
     if (!role) throw new NotAllowed();

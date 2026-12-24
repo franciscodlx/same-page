@@ -17,7 +17,12 @@ const press = (page, name) => page.getByRole('button', { name, exact: true }).cl
 
 await wall.goto(base);
 await shot(wall, '01-home');
-await press(wall, 'Open a room');
+await wall.goto(`${base}/setup`);
+await wall.getByLabel('Opponent').selectOption('practice-owls');
+await wall.getByText('5 of 5 scenes chosen').waitFor();
+await wall.getByText('Granite Owls: 6 scenes', { exact: false }).last().waitFor();
+await wall.screenshot({ path: `${out}/10-setup.png`, fullPage: true });
+await press(wall, 'Open the room');
 await wall.getByRole('img', { name: /QR/ }).waitFor();
 const code = wall.url().split('/').at(-1);
 await phone.goto(`${base}/play/${code}`);
@@ -45,11 +50,14 @@ await press(wall, 'Reveal the answers');
 await phone.getByText('What the team in this match did').waitFor();
 await shot(wall, '07-reveal');
 await phone.screenshot({ path: `${out}/08-phone-reveal.png`, fullPage: true });
-for (let i = 0; i < 3; i++) {
+for (let i = 0; i < 4; i++) {
   await press(wall, 'Next scene');
   await wall.getByRole('button', { name: /^Reveal/ }).click();
 }
 await press(wall, 'End and see what to review');
 await wall.getByRole('heading', { name: /^Review/ }).waitFor();
 await shot(wall, '09-review');
+await wall.getByRole('link', { name: 'Past sessions' }).click();
+await wall.getByRole('link', { name: /Granite Owls/ }).waitFor();
+await shot(wall, '11-past-sessions');
 await browser.close();

@@ -1,4 +1,4 @@
-import { headline, ROLE_NAMES } from '@same-page/core';
+import { FICTIONAL, headline, ROLE_NAMES } from '@same-page/core';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useState } from 'react';
 import { api, tokens, type CoachView, type SceneView } from '../api';
@@ -117,6 +117,12 @@ function Lobby({
         <ScreenTitle>
           Room <span className="code">{view.code}</span>
         </ScreenTitle>
+        {view.opponent && (
+          <p>
+            Preparing for <strong>{view.opponent}</strong>
+            {view.fictional && `. ${FICTIONAL}`}
+          </p>
+        )}
         <p>
           Players scan the code or go to <strong>{location.host}</strong> and type it.
         </p>
@@ -245,6 +251,11 @@ function Review({ view }: { view: CoachView }) {
             ? 'Same page on every scene'
             : `Review ${talk} of ${view.review.length} scenes, in this order`}
       </ScreenTitle>
+      <p className="note">
+        {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(view.createdAt)},{' '}
+        {view.opponent ? `preparing for ${view.opponent}` : 'any opponent'}.
+        {view.fictional && ` ${FICTIONAL}`}
+      </p>
       <ol>
         {view.review.map((item) => (
           <li key={item.brief.id}>
@@ -261,7 +272,10 @@ function Review({ view }: { view: CoachView }) {
           </li>
         ))}
       </ol>
-      <a href="/">Open a new room</a>
+      <p className="links">
+        <a href="/">Open a new room</a>
+        <a href="/sessions">Past sessions</a>
+      </p>
     </div>
   );
 }

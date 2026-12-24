@@ -1,5 +1,14 @@
 import { type Role } from './roles';
 
+export const OBJECTIVE_KINDS = ['dragon', 'elder', 'herald', 'baron'] as const;
+export type ObjectiveKind = (typeof OBJECTIVE_KINDS)[number];
+export const OBJECTIVE_NAMES: Record<ObjectiveKind, string> = {
+  dragon: 'Dragon',
+  elder: 'Elder Dragon',
+  herald: 'Rift Herald',
+  baron: 'Baron',
+};
+
 export interface CallOption {
   readonly id: string;
   readonly label: string;

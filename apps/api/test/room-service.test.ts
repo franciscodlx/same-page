@@ -8,6 +8,7 @@ import {
   TooManyRooms,
 } from '../src/application/room-service';
 import { GRACE_MS } from '../src/domain/room';
+import { practiceScenes } from '../src/infrastructure/practice-scenes';
 import { contest, makeService } from './support';
 
 type Setup = ReturnType<typeof makeService>;
@@ -18,7 +19,7 @@ let coach: string;
 
 beforeEach(() => {
   ({ service, clock } = makeService());
-  ({ code, coachToken: coach } = service.create(45));
+  ({ code, coachToken: coach } = service.create({ secondsPerScene: 45 }));
 });
 const join = (role: (typeof ROLES)[number]) => service.join(code, role, `P-${role}`).playerToken;
 
@@ -91,6 +92,36 @@ describe('blind answers', () => {
   });
 });
 
+describe('scenes nobody has opened', () => {
+  it('are in no view: not in the lobby, not during another scene, not at the end', () => {
+    const top = join('top');
+    service.fillWithPractice(code, coach);
+    const texts = practiceScenes
+      .scenes()
+      .map(({ scene: { brief, outcome } }) => [brief.id, brief.title, ...brief.situation, outcome]);
+    const views = () =>
+      [service.look(code), service.player(code, top), service.coach(code, coach)].map((v) =>
+        JSON.stringify(v),
+      );
+    const expectOnly = (opened: number) => {
+      for (const view of views())
+        texts.forEach((lines, i) => {
+          if (i >= opened) for (const line of lines) expect(view).not.toContain(line);
+        });
+    };
+
+    expect(service.look(code).totalScenes).toBe(5);
+    expectOnly(0);
+    service.next(code, coach);
+    expect(service.coach(code, coach).scene?.brief.title).toBe(texts[0]?.[1]);
+    expectOnly(1);
+    service.reveal(code, coach);
+    expectOnly(1);
+    service.finish(code, coach);
+    expectOnly(1);
+  });
+});
+
 describe('answering', () => {
   it('can be changed until the time is up, with a short grace', () => {
     const top = join('top');
@@ -104,7 +135,7 @@ describe('answering', () => {
   });
 
   it('has no deadline when the coach turned the timer off', () => {
-    const room = service.create(null);
+    const room = service.create({ secondsPerScene: null });
     const top = service.join(room.code, 'top', 'A').playerToken;
     service.join(room.code, 'mid', 'B');
     expect(service.next(room.code, room.coachToken).scene?.deadline).toBeNull();
@@ -135,6 +166,7 @@ describe('the session', () => {
     expect(phase).toBe('finished');
     expect(scene).toBeNull();
     expect(review.map((r) => [r.brief.id, r.alignment.status])).toEqual([
+      ['baron-behind', 'split'],
       ['second-dragon', 'split'],
       ['baron-vision', 'split'],
       ['split-push', 'close'],
@@ -167,10 +199,10 @@ describe('access', () => {
 
 describe('housekeeping', () => {
   it('limits rooms and forgets old ones', () => {
-    for (let i = 1; i < MAX_ROOMS; i++) service.create(null);
-    expect(() => service.create(null)).toThrow(TooManyRooms);
+    for (let i = 1; i < MAX_ROOMS; i++) service.create({ secondsPerScene: null });
+    expect(() => service.create({ secondsPerScene: null })).toThrow(TooManyRooms);
     clock.time += ROOM_TTL_MS + 1;
-    service.create(null);
+    service.create({ secondsPerScene: null });
     expect(() => service.look(code)).toThrow(RoomNotFound);
   });
 

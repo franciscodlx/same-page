@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../.env src/main/server.ts",
-    "start": "tsx --env-file-if-exists=../../.env src/main/server.ts",
+    "dev": "tsx watch --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env src/main/server.ts",
+    "start": "tsx --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env src/main/server.ts",
     "scenes:build": "tsx --env-file-if-exists=../../.env src/main/build-scenes.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --coverage"

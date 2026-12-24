@@ -1,0 +1,219 @@
+import {
+  evidenceText,
+  FEW_MATCHES,
+  hasFewMatches,
+  OBJECTIVE_NAMES,
+  type ObjectiveKind,
+} from '@same-page/core';
+import { useEffect, useRef, useState } from 'react';
+import { api, tokens, type LibraryView, type SceneChoice, type SceneFilter } from '../api';
+import { TimePerScene, useTimePerScene } from '../components/TimePerScene';
+import { Problem, ScreenTitle } from '../components/ui';
+import { useAction } from '../hooks';
+
+const SCENES = 5;
+/** The server accepts this many; older refusals may come back. */
+const REMEMBERED = 100;
+
+/** The coach prepares alone: these scenes must not be on a screen the players can see (ADR 0002). */
+export function Setup({ go }: { go: (path: string, replace?: boolean) => void }) {
+  const [filter, setFilter] = useState<SceneFilter>({});
+  const [library, setLibrary] = useState<LibraryView | null>(null);
+  const [scenes, setScenes] = useState<readonly SceneChoice[]>([]);
+  /** Shown before and turned down, so "Swap" keeps moving forward. */
+  const [seen, setSeen] = useState<readonly string[]>([]);
+  const [message, setMessage] = useState('');
+  const listTitle = useRef<HTMLHeadingElement>(null);
+  const time = useTimePerScene();
+  const { busy, problem, run } = useAction();
+  const [loadProblem, setLoadProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      api.library(filter.opponentId),
+      api.suggest({ ...filter, count: SCENES, keep: [], avoid: [] }),
+    ]).then(
+      ([view, suggested]) => {
+        if (!active) return;
+        setLibrary(view);
+        setScenes(suggested);
+        setSeen([]);
+        setLoadProblem(null);
+      },
+      (error: unknown) => {
+        if (active) setLoadProblem(error instanceof Error ? error.message : 'That did not work. Try again.');
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [filter]);
+
+  const ids = scenes.map((scene) => scene.id);
+  const another = async (keep: readonly string[], refused: readonly string[]) => {
+    const [next] = await api.suggest({ ...filter, count: 1, keep, avoid: refused.slice(-REMEMBERED) });
+    return next;
+  };
+  const swap = (index: number) => {
+    run(async () => {
+      const old = scenes[index];
+      if (!old) return;
+      const keep = ids.filter((id) => id !== old.id);
+      const refused = [...seen.filter((id) => !ids.includes(id)), old.id];
+      // When every other scene was turned down once, start over without the one on screen.
+      const next = (await another(keep, refused)) ?? (await another(keep, [old.id]));
+      if (!next) {
+        setMessage('There is no other scene to swap in with these filters.');
+        return;
+      }
+      setScenes(scenes.map((scene, i) => (i === index ? next : scene)));
+      setSeen(refused);
+      setMessage(`Scene ${index + 1} is now ${next.title}, ${next.gameClock}.`);
+    });
+  };
+  const remove = (index: number) => {
+    const old = scenes[index];
+    if (!old || busy) return;
+    setScenes(scenes.filter((scene) => scene !== old));
+    setSeen([...seen, old.id]);
+    setMessage(`${old.title} removed.`);
+    listTitle.current?.focus();
+  };
+  const add = () => {
+    run(async () => {
+      const next = (await another(ids, seen)) ?? (await another(ids, []));
+      if (!next) {
+        setMessage('There is no other scene to add with these filters.');
+        return;
+      }
+      setScenes([...scenes, next]);
+      setMessage(`${next.title}, ${next.gameClock} added.`);
+      // The button goes away with the fifth scene.
+      listTitle.current?.focus();
+    });
+  };
+
+  if (!library) return <main aria-busy="true">{loadProblem && <Problem message={loadProblem} />}</main>;
+  const { fictional } = library;
+  const opponent = library.opponents.find(({ id }) => id === filter.opponentId);
+  const chosen = library.kinds.find(({ kind }) => kind === filter.kind)?.evidence ?? library.anyKind;
+
+  return (
+    <main className="setup">
+      <ScreenTitle>Choose the moments</ScreenTitle>
+      <p className="warning">
+        <strong>Prepare this before your players can see the screen.</strong> Someone who has already seen a
+        scene no longer answers it on their own.
+      </p>
+      <Problem message={problem ?? loadProblem} />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          run(async () => {
+            const room = await api.create({ ...filter, secondsPerScene: time.seconds, sceneIds: ids });
+            tokens.set('coach', room.code, room.coachToken);
+            // Replaces this page: "Back" on the shared screen must not bring the list up.
+            go(`/coach/${room.code}`, true);
+          });
+        }}
+      >
+        <div className="field">
+          <label htmlFor="opponent">Opponent</label>
+          <select
+            id="opponent"
+            value={filter.opponentId ?? ''}
+            onChange={(event) => {
+              setFilter({ opponentId: event.target.value || undefined });
+              setMessage('');
+            }}
+          >
+            <option value="">Any opponent: {evidenceText(library.anyOpponent, fictional)}</option>
+            {library.opponents.map(({ id, name, evidence }) => (
+              <option key={id} value={id}>
+                {name}: {evidenceText(evidence, fictional)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="objective">Objective</label>
+          <select
+            id="objective"
+            value={filter.kind ?? ''}
+            onChange={(event) => {
+              setFilter({ ...filter, kind: (event.target.value || undefined) as ObjectiveKind | undefined });
+              setMessage('');
+            }}
+          >
+            <option value="">Any objective: {evidenceText(library.anyKind, fictional)}</option>
+            {library.kinds.map(({ kind, evidence }) => (
+              <option key={kind} value={kind}>
+                {OBJECTIVE_NAMES[kind]}: {evidenceText(evidence, fictional)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="evidence" role="status">
+          <p>
+            <strong>{opponent?.name ?? 'Any opponent'}</strong>
+            {filter.kind && `, ${OBJECTIVE_NAMES[filter.kind]}`}: {evidenceText(chosen, fictional)}
+          </p>
+          {hasFewMatches(chosen) && <p>{FEW_MATCHES}</p>}
+        </div>
+
+        <section>
+          <h2 ref={listTitle} tabIndex={-1}>
+            {scenes.length} of {SCENES} scenes chosen
+          </h2>
+          <ol className="picks" role="list">
+            {scenes.map((scene, index) => (
+              // By position: the focus stays on "Swap" while the scene under it changes.
+              <li key={index}>
+                <div>
+                  <h3>{scene.title}</h3>
+                  <p className="note">
+                    Game clock {scene.gameClock}. {scene.gold}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Swap scene ${index + 1}, ${scene.title}`}
+                  onClick={() => {
+                    swap(index);
+                  }}
+                >
+                  Swap
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-label={`Remove scene ${index + 1}, ${scene.title}`}
+                  onClick={() => {
+                    remove(index);
+                  }}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p role="status" className="note">
+            {message}
+          </p>
+          {scenes.length < SCENES && (
+            <button type="button" onClick={add}>
+              Add a scene
+            </button>
+          )}
+        </section>
+        <div className="field">
+          <TimePerScene {...time} />
+        </div>
+        <button className="primary" disabled={busy || scenes.length === 0}>
+          Open the room
+        </button>
+      </form>
+    </main>
+  );
+}

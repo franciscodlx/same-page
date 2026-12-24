@@ -1,6 +1,7 @@
+import { type ObjectiveKind } from '@same-page/core';
+
 /** One finished game, free of any feed format. Every time is the game clock, in seconds. */
 export type Side = 'blue' | 'red';
-export type ObjectiveKind = 'dragon' | 'elder' | 'herald' | 'baron';
 
 export interface Point {
   readonly x: number;
