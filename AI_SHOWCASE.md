@@ -87,3 +87,6 @@ A running log, written as the work happens. It says which tool did what, includi
   list repeated "no answer" for each player and a headline broke in the wrong place. In Spanish, a question asked
   something else.
 - **Still to do by a person.** Someone who plays in Korean, and someone who plays in Spanish, have to read the texts.
+- **What a review in a real browser caught.** After the commit, a second Claude session, in a terminal, played a room with the three languages in the
+  owner's browser. On a wide window, the map on a player's screen shrank to 8 px at the reveal. The bug was there since
+  iteration 1: every test used the size of a phone. It wrote the test that fails, and then the fix.

@@ -623,7 +623,7 @@ footer {
     grid-template-columns: 1fr 1.3fr;
   }
   .answering,
-  .reveal {
+  main:not(.phone) .reveal {
     grid-template-columns: minmax(0, min(44rem, 76vh)) minmax(22rem, 1fr);
     align-items: start;
   }

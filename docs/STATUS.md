@@ -20,7 +20,9 @@ For whoever continues, a person or an agent, in any tool. Update it at the end o
 The public demo is at <https://samepage.franciscodlx.dev>. It runs the version from before iteration 6 until the owner
 deploys again.
 
-## Next: iteration 8, submission
+## Next: iteration 8, verification and submission
+
+The brief is [ITERATION-8.md](ITERATION-8.md).
 
 Goal: everything Devpost asks for, before **2027-01-12 11:00 PT**.
 

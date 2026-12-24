@@ -35,6 +35,19 @@ test('two phones disagree, and the coach sees it only after the reveal', async (
     await expect(screen.getByText('Players who were sure picked different calls.')).toBeVisible();
     await expect(screen.getByText('Mid expected Top at Dragon pit, but Top chose Top lane.')).toBeVisible();
   }
+
+  // The shared screen keeps the map beside the answers.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const [map, words] = await Promise.all(
+    ['.reveal svg', '.reveal-text'].map((part) => page.locator(part).first().boundingBox()),
+  );
+  expect(words!.x).toBeGreaterThan(map!.x + map!.width);
+  // A player may be on a laptop or a tablet: the map keeps its size there too.
+  for (const width of [768, 1440]) {
+    await top.setViewportSize({ width, height: 900 });
+    const map = await top.locator('.reveal svg').first().boundingBox();
+    expect(map?.width, `the map on a player's ${width} px screen`).toBeGreaterThan(300);
+  }
 });
 
 test('one person can try a whole session with practice teammates', async ({ page }) => {
