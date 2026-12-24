@@ -104,6 +104,29 @@ describe('finished sessions', () => {
     close();
   });
 
+  it('say per scene what is needed to compare them, even if a practice seat was freed later', () => {
+    const { service, close } = start();
+    const { code, coachToken } = service.create({ secondsPerScene: null, opponentId: OWLS });
+    const top = service.join(code, 'top', 'Ana').playerToken;
+    service.fillWithPractice(code, coachToken);
+    service.next(code, coachToken);
+    service.answer(code, top, contest);
+    expect(service.coach(code, coachToken).review).toEqual([]);
+    service.reveal(code, coachToken);
+    for (const role of ['jungle', 'mid', 'bot', 'support'] as const) service.freeSeat(code, coachToken, role);
+    const mid = service.join(code, 'mid', 'Leo').playerToken;
+    service.next(code, coachToken);
+    for (const player of [top, mid])
+      service.answer(code, player, { ...contest, call: service.look(code).scene!.brief.options[0]!.id });
+    service.reveal(code, coachToken);
+    const { review, opponentId } = service.finish(code, coachToken);
+    expect(opponentId).toBe(OWLS);
+    const practice = Object.fromEntries(review.map((item) => [item.number, item.practice]));
+    expect(practice).toEqual({ 1: true, 2: false });
+    expect(review.find((item) => item.number === 1)?.kind).toBe('dragon');
+    close();
+  });
+
   it('do not count towards the limit of open rooms', () => {
     const { service, close } = start();
     playOne(service);

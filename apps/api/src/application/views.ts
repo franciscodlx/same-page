@@ -4,12 +4,14 @@ import {
   type Alignment,
   type Answer,
   type Answers,
+  type ObjectiveKind,
   type Role,
   type SceneBrief,
 } from '@same-page/core';
 import {
   alignmentOf,
   currentRound,
+  hadPractice,
   phaseOf,
   sceneOf,
   type Phase,
@@ -42,7 +44,10 @@ export interface SceneView {
 
 export interface ReviewItem {
   readonly number: number;
+  readonly kind: ObjectiveKind;
   readonly brief: SceneBrief;
+  /** At least one of the answers was a practice teammate's. */
+  readonly practice: boolean;
   readonly alignment: Alignment;
 }
 
@@ -61,6 +66,8 @@ export interface RoomView {
 
 export interface CoachView extends RoomView {
   readonly createdAt: number;
+  /** To prepare another session against the same opponent. */
+  readonly opponentId: string | null;
   /** Revealed scenes, what to review first on top. */
   readonly review: readonly ReviewItem[];
 }
@@ -110,12 +117,22 @@ function sceneView(room: Room, round: Round): SceneView {
 export function coachView(room: Room, now: number): CoachView {
   const review = room.rounds
     .filter((round) => round.revealed)
-    .map((round) => ({
-      number: round.sceneIndex + 1,
-      brief: sceneOf(room, round).brief,
-      alignment: alignmentOf(round),
-    }));
-  return { ...roomView(room, now), createdAt: room.createdAt, review: reviewOrder(review) };
+    .map((round) => {
+      const { brief, kind } = sceneOf(room, round);
+      return {
+        number: round.sceneIndex + 1,
+        kind,
+        brief,
+        practice: hadPractice(room, round),
+        alignment: alignmentOf(round),
+      };
+    });
+  return {
+    ...roomView(room, now),
+    createdAt: room.createdAt,
+    opponentId: room.opponent?.id ?? null,
+    review: reviewOrder(review),
+  };
 }
 
 export function playerView(room: Room, role: Role, now: number): PlayerView {

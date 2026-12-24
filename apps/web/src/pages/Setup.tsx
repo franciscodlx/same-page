@@ -2,6 +2,7 @@ import {
   evidenceText,
   FEW_MATCHES,
   hasFewMatches,
+  OBJECTIVE_KINDS,
   OBJECTIVE_NAMES,
   type ObjectiveKind,
 } from '@same-page/core';
@@ -9,19 +10,40 @@ import { useEffect, useRef, useState } from 'react';
 import { api, tokens, type LibraryView, type SceneChoice, type SceneFilter } from '../api';
 import { TimePerScene, useTimePerScene } from '../components/TimePerScene';
 import { Problem, ScreenTitle } from '../components/ui';
+import { playedScenes } from '../history';
 import { useAction } from '../hooks';
 
 const SCENES = 5;
 /** The server accepts this many; older refusals may come back. */
 const REMEMBERED = 100;
 
+const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
+
+/** A review links here with the opponent and objective it was about. */
+function filterFromAddress(): SceneFilter {
+  const query = new URLSearchParams(location.search);
+  return {
+    opponentId: query.get('opponent') ?? undefined,
+    kind: OBJECTIVE_KINDS.find((kind) => kind === query.get('objective')),
+  };
+}
+
+/** New scenes first. Played ones only fill what is left, because the players know how they ended. */
+async function suggestNew(filter: SceneFilter, played: readonly string[]): Promise<SceneChoice[]> {
+  const fresh = await api.suggest({ ...filter, count: SCENES, keep: [], avoid: played.slice(-REMEMBERED) });
+  if (fresh.length === SCENES || played.length === 0) return fresh;
+  const keep = fresh.map((scene) => scene.id);
+  return [...fresh, ...(await api.suggest({ ...filter, count: SCENES - fresh.length, keep, avoid: [] }))];
+}
+
 /** The coach prepares alone: these scenes must not be on a screen the players can see (ADR 0002). */
 export function Setup({ go }: { go: (path: string, replace?: boolean) => void }) {
-  const [filter, setFilter] = useState<SceneFilter>({});
+  const [filter, setFilter] = useState<SceneFilter>(filterFromAddress);
   const [library, setLibrary] = useState<LibraryView | null>(null);
   const [scenes, setScenes] = useState<readonly SceneChoice[]>([]);
   /** Shown before and turned down, so "Swap" keeps moving forward. */
   const [seen, setSeen] = useState<readonly string[]>([]);
+  const [played, setPlayed] = useState<ReadonlyMap<string, number>>(new Map());
   const [message, setMessage] = useState('');
   const listTitle = useRef<HTMLHeadingElement>(null);
   const time = useTimePerScene();
@@ -30,12 +52,27 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      api.library(filter.opponentId),
-      api.suggest({ ...filter, count: SCENES, keep: [], avoid: [] }),
-    ]).then(
-      ([view, suggested]) => {
+    const load = async () => {
+      const history = await playedScenes();
+      const [view, suggested] = await Promise.all([
+        api.library(filter.opponentId),
+        suggestNew(filter, [...history.keys()]),
+      ]);
+      return { history, view, suggested };
+    };
+    load().then(
+      ({ history, view, suggested }) => {
         if (!active) return;
+        // A link from an old session can name an opponent or objective the library no longer has.
+        if (filter.opponentId && !view.opponents.some(({ id }) => id === filter.opponentId)) {
+          setFilter({ kind: filter.kind });
+          return;
+        }
+        if (filter.kind && !view.kinds.some(({ kind }) => kind === filter.kind)) {
+          setFilter({ opponentId: filter.opponentId });
+          return;
+        }
+        setPlayed(history);
         setLibrary(view);
         setScenes(suggested);
         setSeen([]);
@@ -62,7 +99,10 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
       const keep = ids.filter((id) => id !== old.id);
       const refused = [...seen.filter((id) => !ids.includes(id)), old.id];
       // When every other scene was turned down once, start over without the one on screen.
-      const next = (await another(keep, refused)) ?? (await another(keep, [old.id]));
+      const next =
+        (await another(keep, [...played.keys(), ...refused])) ??
+        (await another(keep, refused)) ??
+        (await another(keep, [old.id]));
       if (!next) {
         setMessage('There is no other scene to swap in with these filters.');
         return;
@@ -82,7 +122,10 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
   };
   const add = () => {
     run(async () => {
-      const next = (await another(ids, seen)) ?? (await another(ids, []));
+      const next =
+        (await another(ids, [...played.keys(), ...seen])) ??
+        (await another(ids, seen)) ??
+        (await another(ids, []));
       if (!next) {
         setMessage('There is no other scene to add with these filters.');
         return;
@@ -175,6 +218,7 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
                   <p className="note">
                     Game clock {scene.gameClock}. {scene.gold}
                   </p>
+                  <PlayedNote at={played.get(scene.id)} />
                 </div>
                 <button
                   type="button"
@@ -216,4 +260,9 @@ export function Setup({ go }: { go: (path: string, replace?: boolean) => void })
       </form>
     </main>
   );
+}
+
+function PlayedNote({ at }: { at: number | undefined }) {
+  if (at === undefined) return null;
+  return <p className="played">Played on {day.format(at)}. Your players know how it ended.</p>;
 }

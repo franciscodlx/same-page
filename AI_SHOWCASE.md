@@ -45,3 +45,14 @@ A running log, written as the work happens. It says which tool did what, includi
   of from memory.
 - **What went wrong.** The agent's first check of a real restart proved nothing: it killed a wrapper process while the
   old server kept answering. It noticed the leftover process, and repeated the check on the server itself.
+
+## Iteration 4: sessions side by side (2026-12-23)
+
+- **Tool:** Claude Code (Opus 5.6) in a terminal. No JetBrains tool was used in this iteration.
+- **What was asked.** Continue with the roadmap, and let the agent test the result itself.
+- **What the agent decided.** To compare by objective, because repeating a scene would measure memory. To show counts and
+  no verdict. To link the review to a follow-up with scenes the players have not seen.
+- **How it was tested.** Unit, HTTP and Playwright tests, then two sessions by the agent in the owner's browser, and 35
+  sessions with real scenes on a private server, where no recently played scene came back.
+- **What looking at the screen caught.** Two sessions on the same day looked identical in the comparison. Each now has
+  its time.

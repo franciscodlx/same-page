@@ -20,6 +20,8 @@ Judged equally on JetBrains use and implementation, design, impact, idea and pre
 - **Database (ADR 0008).** Always outside the repository. It may hold licensed data: never copy or attach it.
 - **Explainable status (ADR 0003).** Counts only: no weights, no percentages, no model deciding. Never rank players.
 - **The outcome is a fact, not the right answer (ADR 0004).**
+- **No verdict over time (ADR 0009).** Sessions are compared by objective, in counts. What weakens a comparison is
+  written on it.
 - **Accessible first.** Native controls, named places instead of free taps, never colour alone, reduced motion, no time
   limit as an option. Every new screen goes into the axe test, on desktop and phone.
 - **Layers.** core ← domain ← application ← (infrastructure | presentation) ← main. ESLint enforces it.

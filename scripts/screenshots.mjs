@@ -60,4 +60,19 @@ await shot(wall, '09-review');
 await wall.getByRole('link', { name: 'Past sessions' }).click();
 await wall.getByRole('link', { name: /Granite Owls/ }).waitFor();
 await shot(wall, '11-past-sessions');
+
+// A second session on the same objective, so there is something to compare.
+await wall.goto(`${base}/setup?opponent=practice-owls&objective=dragon`);
+await wall.getByText('3 of 5 scenes chosen').waitFor();
+await press(wall, 'Open the room');
+await press(wall, 'Fill empty seats with practice teammates');
+await press(wall, 'Start the first scene');
+for (let i = 0; i < 3; i++) {
+  await wall.getByRole('button', { name: /^Reveal/ }).click();
+  if (i < 2) await press(wall, 'Next scene');
+}
+await press(wall, 'End and see what to review');
+await wall.getByRole('link', { name: 'Past sessions' }).click();
+await wall.getByRole('table').first().waitFor();
+await wall.screenshot({ path: `${out}/12-comparison.png`, fullPage: true });
 await browser.close();

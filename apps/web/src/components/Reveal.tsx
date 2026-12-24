@@ -21,6 +21,22 @@ export function StatusBadge({ status }: { status: AlignmentStatus }) {
   return <span className={`status status-${status}`}>{STATUS_LABEL[status]}</span>;
 }
 
+/** Signs that mean the same as the words, so a row of scenes reads at a glance and without colour. */
+const STATUS_SIGN: Record<AlignmentStatus, string> = {
+  split: '≠',
+  close: '≈',
+  together: '=',
+  incomplete: '?',
+};
+
+export function StatusSign({ status }: { status: AlignmentStatus }) {
+  return (
+    <span className={`sign status-${status}`} role="img" aria-label={STATUS_LABEL[status]}>
+      {STATUS_SIGN[status]}
+    </span>
+  );
+}
+
 export function Reveal({ scene }: { scene: SceneView }) {
   const { reveal, brief, participants } = scene;
   if (!reveal) return null;

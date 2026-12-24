@@ -1,4 +1,4 @@
-import { FICTIONAL, headline, ROLE_NAMES } from '@same-page/core';
+import { FICTIONAL, headline, OBJECTIVE_NAMES, ROLE_NAMES } from '@same-page/core';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useState } from 'react';
 import { api, tokens, type CoachView, type SceneView } from '../api';
@@ -272,9 +272,29 @@ function Review({ view }: { view: CoachView }) {
           </li>
         ))}
       </ol>
+      <FollowUp view={view} />
       <p className="links">
         <a href="/">Open a new room</a>
         <a href="/sessions">Past sessions</a>
+      </p>
+    </div>
+  );
+}
+
+/** From "we split here" to the next practice: new scenes of the objective at the top of the review. */
+function FollowUp({ view }: { view: CoachView }) {
+  const first = view.review.find((item) => item.alignment.status !== 'together');
+  if (!first) return null;
+  const query = new URLSearchParams({ objective: first.kind });
+  if (view.opponentId) query.set('opponent', view.opponentId);
+  return (
+    <div className="follow-up">
+      <a className="button" href={`/setup?${query}`}>
+        Prepare more {OBJECTIVE_NAMES[first.kind]} scenes
+      </a>
+      <p className="note">
+        After you have talked about it, play new scenes of the same objective. Past sessions puts both side by
+        side.
       </p>
     </div>
   );

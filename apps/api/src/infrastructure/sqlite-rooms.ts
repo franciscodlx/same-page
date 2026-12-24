@@ -17,7 +17,7 @@ const SCHEMA = `
     finished INTEGER NOT NULL,
     room TEXT NOT NULL
   ) STRICT;
-  -- One row per scene of a finished session, for the comparison over time of iteration 4.
+  -- One row per revealed scene of a finished session. A session without any is forgotten.
   CREATE TABLE results (
     code TEXT NOT NULL REFERENCES rooms (code) ON DELETE CASCADE,
     number INTEGER NOT NULL,

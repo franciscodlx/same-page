@@ -62,8 +62,17 @@ the room is open, no screen shows anything about the scenes to come.
 
 The practice library has two fictional opponents, and every count says "Fictional teams, sample data".
 
-**Past sessions** brings back the review order of finished sessions, only in the browser that opened them
-([ADR 0008](docs/adr/0008-sessions-in-sqlite.md)).
+### Is the team closer than before?
+
+The review ends with **Prepare more Dragon scenes**, or whichever objective came first. It opens the setup screen for the
+same opponent and objective, with scenes your players have not seen. **Past sessions** then puts both sessions side by
+side: one sign for each scene, and counts. It never says "improved". It does say when there are few scenes, when
+practice teammates answered, and when a scene had been played before
+([ADR 0009](docs/adr/0009-sessions-side-by-side.md)).
+
+![Two sessions on the same objective, side by side](docs/screenshots/12-comparison.png)
+
+Past sessions open only in the browser that made them ([ADR 0008](docs/adr/0008-sessions-in-sqlite.md)).
 
 ![Choosing five moments against a fictional opponent](docs/screenshots/10-setup.png)
 
@@ -118,7 +127,7 @@ registered participants only, so it is never stored here ([ADR 0005](docs/adr/00
 - [x] **2. Real scenes.** Find objective moments in the GRID feeds and freeze them: positions, clock, gold, outcome
 - [x] **3. Scene library.** The coach picks an opponent and gets scenes from that team's matches, with sample sizes;
       sessions stored in SQLite
-- [ ] **4. Trend.** The same situation weeks later: is the team closer than before?
+- [x] **4. Trend.** The same objective weeks later: is the team closer than before?
 - [ ] **5. Reasons.** Players add one line or a voice note, and a model groups why they disagreed. Optional
 - [ ] **6. Languages.** Phones in English, Korean and Spanish at the same time
 - [ ] **7. Production.** Container, homelab deployment, limits, load test

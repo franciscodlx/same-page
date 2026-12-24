@@ -48,6 +48,8 @@ export interface Round {
   readonly sceneIndex: number;
   /** Frozen when the scene opens: someone who sits down later plays from the next scene. */
   readonly participants: readonly Role[];
+  /** Seats a practice teammate answered from. Missing in sessions saved before iteration 4. */
+  readonly practice?: readonly Role[];
   readonly pairing: Pairing;
   readonly deadline: number | null;
   readonly answers: Answers;
@@ -109,6 +111,12 @@ export function sceneOf(room: Room, round: Round): Scene {
   return scene;
 }
 
+/** A seat can change hands during a session, so this is asked of the round and not of the room. */
+export const hadPractice = (room: Room, round: Round): boolean =>
+  round.practice
+    ? round.practice.length > 0
+    : round.participants.some((role) => room.seats[role]?.tokenHash === null);
+
 export const alignmentOf = (round: Round): Alignment =>
   measureAlignment(round.participants, round.pairing, round.answers);
 
@@ -144,7 +152,15 @@ export function openNextScene(room: Room, now: number): Room {
     practice.map((role) => [role, practiceAnswer(scene, role, pairing[role])]),
   );
   const deadline = room.secondsPerScene === null ? null : now + room.secondsPerScene * 1000;
-  const round: Round = { sceneIndex, participants, pairing, deadline, answers, revealed: false };
+  const round: Round = {
+    sceneIndex,
+    participants,
+    practice,
+    pairing,
+    deadline,
+    answers,
+    revealed: false,
+  };
   return { ...room, rounds: [...room.rounds, round] };
 }
 
