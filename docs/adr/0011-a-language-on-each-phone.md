@@ -24,11 +24,12 @@ language answers late, and the split we measure may be about reading. The coach'
 - **How long nicknames and answers are kept is said beside the nickname field.** Whoever scans the code never passes by the
   start page, where it was. The form waits until the server has said the number.
 
-**A new version finds rooms that are open.** Two things keep them going:
+**A new version finds rooms that are open.** A room saved with English sentences is converted when it is read. Its scenes
+stay in English on every phone.
 
-- A room saved with English sentences is converted when it is read. Its scenes stay in English on every phone.
-- A phone keeps the web app it loaded. The app now says which format it understands (`x-same-page-format: 2`). Without that, the
-  server answers with the English sentences the earlier one expects, instead of data that would leave it blank.
+Until 2026-12-29 a second thing did the same for phones: an app loaded before this version could not show facts, so the
+server answered it with English sentences, unless the app said `x-same-page-format: 2`. That was removed once the version
+had been deployed for days. No app from before it can still be open, so the header is gone too.
 
 ## Names, and where each one comes from
 
@@ -84,7 +85,7 @@ for the roles. We kept Riot's formal names, and it is the first thing to ask a K
 - Scene indexes are format 3. An earlier one stops the server, which says to run `pnpm scenes:build` again. The rebuilt scenes get new
   IDs, so scenes played before look new.
 - A new fact needs a sentence in three languages and a line in the index schema.
-- `older-screens.ts` and the conversion in `saved-room.ts` are for rooms from before this version. The first can go a day after the
-  deployment. The second has to stay as long as sessions from before are kept.
+- The conversion in `saved-room.ts` is for rooms and sessions from before this version. It has to stay as long as sessions from
+  before are kept. `older-screens.ts`, for the web app from before, was removed on 2026-12-29.
 - Setup, review and past sessions exist only in English.
 - The Korean font depends on the device. We have looked at it on macOS only.

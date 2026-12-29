@@ -2,12 +2,19 @@
 
 For the owner. Each block goes in one field. Everything it says is something the product does today.
 
+| Form field              | What goes in it                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Description             | From [The problem](#the-problem) to the end of [How we used JetBrains tools](#how-we-used-jetbrains-tools) |
+| Methodology (own field) | [Methodology](#methodology)                                                                                |
+| Did you use Junie?      | **No.** Junie was never used in this project. Every agent session was Claude, in Air or in a terminal      |
+| Additional info         | [How to test it alone](#additional-info-how-to-test-it-alone-in-one-minute)                                |
+
 - **Name:** Same Page
 - **Tagline:** Five players answer the same macro moment alone. See where the team would split, before it happens on stage.
 - **Category:** 2, League of Legends
 - **Try it:** <https://samepage.franciscodlx.dev>
 - **Code:** <https://github.com/franciscodlx/same-page> (Apache-2.0)
-- **Video:** _paste the link_ ([script](VIDEO.md))
+- **Video:** _paste the YouTube link_. Public, under three minutes ([script](VIDEO.md))
 - **Built with:** WebStorm, JetBrains Air, TypeScript, React, Vite, Node.js, Express, SQLite, Playwright, Docker
 - **Images, in this order:** `07-reveal`, `04-scene`, `05-phone-call`, `13-phone-korean`, `14-phone-spanish`, `09-review`,
   `10-setup`, `12-comparison`, from [screenshots](screenshots)
@@ -70,11 +77,14 @@ Ask a coach to use it before a real match. Then, let players add one line about 
 
 ## How we used JetBrains tools
 
+The rules ask for this in the description, so it goes in the same field, after "What is next".
+
 | Tool                           | What it did                                                                                                                                                                                                       |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **JetBrains Air, in WebStorm** | Ran the agent sessions that built scenes from real matches, the scene library, the languages and the last verification. Each one had a brief, a plan before any code, corrections to that plan, and then the work |
 | **Code review in Air**         | The owner read the changes of the real scenes file by file before the commit                                                                                                                                      |
 | **WebStorm's inspections**     | Ran on the files changed in the languages and the verification, through the IDE's MCP server. They found no defect                                                                                                |
+| **Junie**                      | Not used                                                                                                                                                                                                          |
 
 The first room, the comparison of sessions and the deployment were built with Claude Code in a terminal, outside the IDE.
 [AI_SHOWCASE.md](https://github.com/franciscodlx/same-page/blob/main/AI_SHOWCASE.md) says which tool did what in each iteration,
@@ -113,12 +123,21 @@ The teams are fictional, and practice teammates answer from a script. Sessions a
 
 ## Before you press Submit
 
-We could not open Devpost's rules from here: the site refuses automated visits. Check these on <https://cloud9.devpost.com/rules>, signed in:
+What the official rules say, as the owner read them, and how this submission meets each one:
 
-- [ ] The deadline: 2027-01-12, 11:00 PT.
-- [ ] The video: JetBrains' announcement says up to three minutes. Ours is 2:45 at most. Is it public?
+- [x] **Deadline:** 2027-01-12, 11:00 PT (13:00 in Mexico City).
+- [x] **Video:** under three minutes, public on YouTube, with no third-party trademarks or copyrighted music unless we have
+      permission. The script lasts 2:45 at most and has no music. On screen there are no logos and no match footage. The voice
+      names Cloud9 (the host) and GRID (where the real data comes from). See the checks in [VIDEO.md](VIDEO.md).
+- [x] **Methodology:** it has its own field. Paste [Methodology](#methodology) there.
+- [x] **JetBrains use:** explained in the text description. [How we used JetBrains tools](#how-we-used-jetbrains-tools) goes
+      in that field.
+- [x] **Junie:** answer **No**.
+- [x] The last commit is pushed, CI is green (run 52550596035), and the public demo runs that commit (checked on 2026-12-29).
+
+Still open:
+
+- [ ] Paste the YouTube link, and open it from a browser where you are not signed in.
 - [ ] The repository is public and GitHub shows the license beside the description.
-- [ ] The name of the category, and whether a methodology is asked for in its own field.
-- [ ] How JetBrains tools must be shown: text, video or both.
-- [ ] The last commit is pushed and its CI is green. The public demo runs that commit.
 - [ ] The computer of the demo stays on until 2027-02-03.
+- [ ] If this file changes after the last push, push it again, so the repository and the form say the same thing.

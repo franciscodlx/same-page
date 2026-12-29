@@ -2,7 +2,7 @@
 
 For whoever continues, a person or an agent, in any tool. Update it at the end of every iteration.
 
-**Last update:** 2026-12-28, in iteration 8. The public check and the submission texts are done.
+**Last update:** 2026-12-29, in iteration 8. The product is frozen until the submission is sent.
 
 ## Where things are
 
@@ -15,28 +15,29 @@ For whoever continues, a person or an agent, in any tool. Update it at the end o
 | 7. Production     | Done  | Claude Code, terminal     |
 | 6. Languages      | Done  | JetBrains Air in WebStorm |
 | **8. Submission** | Owner | JetBrains Air in WebStorm |
-| 5. Reasons        | Maybe | Optional, needs a model   |
+| 5. Reasons        | After | After the submission      |
 
-The public demo is at <https://samepage.franciscodlx.dev>. On 2026-12-28 it ran `c8fb2cd`, without the two fixes found that day.
+The public demo is at <https://samepage.franciscodlx.dev>. On 2026-12-29 it ran `697d019`, the commit on GitHub, with CI green
+(run 52550596035). Checked from outside in [VERIFICATION.md](VERIFICATION.md).
 
-## Next: iteration 8, verification and submission
+## Iteration 8
 
 The brief is [ITERATION-8.md](ITERATION-8.md). Deadline: **2027-01-12 11:00 PT**.
 
-- **Part 1: done.** Results and fixes, local and public, in [VERIFICATION.md](VERIFICATION.md).
-- **Part 2: written.** The texts are in [SUBMISSION.md](SUBMISSION.md) and the video script in [VIDEO.md](VIDEO.md). The scene in the script
-  was rehearsed and gives the headline it promises.
-- Iteration 5 only if the submission is ready with days to spare.
+- **Verification: done,** local and public, in [VERIFICATION.md](VERIFICATION.md).
+- **Texts: ready.** [SUBMISSION.md](SUBMISSION.md) says what goes in each field of the form, and what the rules ask for.
+- **Video script: rehearsed** on 2026-12-29 in a browser, from setup to past sessions, and corrected where the screen was different.
+  The voice takes about 2:04. See [VIDEO.md](VIDEO.md).
+- **Changed on 2026-12-29, not committed yet:** `older-screens.ts` and the `x-same-page-format` header are gone (ADR 0011). The
+  conversion in `saved-room.ts` stays.
 
 ## Waiting for the owner
 
-- **Push.** On 2026-12-28 `c8fb2cd` was deployed but not on GitHub, so the CI fix has never run there, and judges would see older code.
-- Commit the last changes, push, check that CI is green, and `pnpm deploy:homelab`. Afterwards, the source of the public page must not
-  mention `cloudflareinsights`.
-- Read Devpost's rules, and go through the list at the end of [SUBMISSION.md](SUBMISSION.md). The agent could not open them.
-- Record the video. Recordings of Air already exist, outside the repository.
-- Optional: restart the container of the public demo with a room open, and see the screens come back.
-- `apps/api/src/presentation/older-screens.ts` can be removed: iteration 6 was deployed more than a day ago.
+- Commit the changes of 2026-12-29 and push. They change no screen, so a deployment is optional; if you deploy, open a room
+  first and see that it goes on.
+- Record the video following [VIDEO.md](VIDEO.md), upload it to YouTube as public, and paste the link in the form.
+- Go through the last list in [SUBMISSION.md](SUBMISSION.md). Answer **No** to Junie.
+- A restart of the public demo with a room open, behind the real tunnel. Never checked.
 - Someone who plays in Korean and someone who plays in Spanish, to read the texts. In Korean, ask first about the role
   names (상단 or 탑). ADR 0011 lists the terms without a source.
 - WebStorm's **Inspect Code** and **debugger**, on real code, and a note in `AI_SHOWCASE.md` about what they found. In
@@ -44,6 +45,19 @@ The brief is [ITERATION-8.md](ITERATION-8.md). Deadline: **2027-01-12 11:00 PT**
 - Compare one real scene with the video of the match.
 - Two or more real phones in a room, one of them in Korean on Android: the Korean font has only been seen on macOS.
 - The answer on Discord: may a public demo show a few single frozen scenes of the real data? Until then, no.
+
+## After the submission: iteration 5, reasons
+
+Not before: the product is frozen until the submission is sent. The plan from 2026-12-29, without a model:
+
+- After answering, a player may add one optional line about why. No voice notes: audio is personal data on a public demo.
+- Blind like an answer (ADR 0002): no view shows another player's line before the reveal, the coach's included. A case in the
+  "blind answers" test.
+- At the review, each line appears beside its author's call, grouped by call, with counts only. No model groups or summarises
+  them: that would be a model deciding (ADR 0003) and the server writing sentences (ADR 0011). A line is shown as written,
+  with the language it was written in.
+- Lines are deleted with the session and after `KEEP_SESSIONS_DAYS` (ADR 0010). The endpoint goes behind the limits.
+- Labels in the three files of `packages/core/src/text`. The new screens in the axe test, on desktop and phone. A new ADR.
 
 ## Things that are easy to get wrong
 

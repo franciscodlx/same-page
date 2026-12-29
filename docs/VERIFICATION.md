@@ -51,7 +51,7 @@ served were the ones built from `c8fb2cd`. Two sessions were made and then delet
 | 10  | Console and requests                | Nothing from our code, and no failed answer from our server on the coach's screen. One blocked script of Cloudflare: see below |
 | 11  | A restart behind the real tunnel    | **Not done.** It was only checked with a test tunnel that answers 502                                                          |
 
-Two more things were found and fixed, each with a test that failed first. **They are not on the public demo until the next deployment.**
+Two more things were found and fixed, each with a test that failed first. Both reached the public demo with `697d019`: see below.
 
 6. **Cloudflare added its analytics script to the page.** Our policy blocked it, so nothing was measured, but the browser asked for it and
    the page says "no tracking". The page is now sent with `no-transform`, which
@@ -61,9 +61,44 @@ Two more things were found and fixed, each with a test that failed first. **They
 The README was also followed from a clean clone with these changes: it installs, builds, starts and plays a session. The start command
 had one addition, a temporary `DB_PATH`.
 
+## Public demo, 2026-12-29
+
+The owner pushed `697d019`, CI passed (run 52550596035) and the demo was deployed again. The agent checked it from outside,
+with `curl`:
+
+| Check                                              | Result                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| The page is sent with `no-transform` (fix 6)       | Passed: `cache-control: public, max-age=0, no-transform`                                    |
+| The page does not mention `cloudflareinsights`     | Passed: no match in the HTML it serves                                                      |
+| The start page button goes below at 320 px (fix 7) | Passed: its CSS has `@media (max-width:24rem){.panel>select,.panel>input,.panel>button{…}}` |
+| `/api/about`                                       | Passed: `keepDays` is 30, `no-store`                                                        |
+| GitHub and the demo run the same commit            | `origin/main` is `697d019`, and the CSS rule above was added in that commit                 |
+
+Not checked here: the 320 px start page as a screenshot on the public address, and a restart behind the real tunnel.
+
+## Rehearsal of the video, 2026-12-29
+
+[VIDEO.md](VIDEO.md) was followed from start to end on a local server with practice scenes and a temporary `DB_PATH`, in Brave,
+with the coach on `localhost` and three phones on `127.0.0.1` (English), `b.localhost` (Korean) and `c.localhost` (Spanish).
+The answers in its table gave "Three different calls, 3 to 1 to 1" in the three languages, and the outcome said "It is what
+happened, not the right answer". No error in the coach's console. The database was deleted afterwards.
+
+What did not match, and was corrected in the script:
+
+1. **The follow-up button is not always Dragon.** It names the objective of the first scene in the review. In the rehearsal it
+   said Rift Herald, and Granite Owls has only one Herald scene, already played. The script now says to choose Dragon.
+2. **There are two dashed lines after the reveal,** not one: Top's read of Jungle and Bot's read of Support. The script says which one to follow.
+3. **"Sure" has a different label on each phone.** The script names the three buttons.
+4. **Each phone starts in the browser's language.** The script says to choose it before typing the code.
+5. **The first voice line was too long** for its 15 seconds. It is shorter, and the quote is unchanged.
+6. **The start page's legal notice names Riot Games.** The rules forbid third-party trademarks in the video without permission, so the script
+   says to keep it out of the frame.
+
+The other four scenes were answered by a script on each phone, so their statuses are not the ones a person would give.
+
 ## Not checked yet
 
-- A restart behind the real tunnel, and the two fixes above on the public demo.
+- A restart behind the real tunnel.
 - Real phones, and the Korean font on Android.
 - The Korean and Spanish texts, by someone who plays in them. That includes the sentences added here.
 - A real scene against the video of its match.

@@ -129,3 +129,14 @@ A running log, written as the work happens. It says which tool did what, includi
   page's own policy blocked it, so it never ran, but the browser asked for it. The server now asks proxies not to change the page.
 - **What looking at a narrow phone caught.** The time limit on the start page was cut: "45 secon".
 - **What could not be done.** Devpost and the JetBrains blog refuse automated visits, so the owner has to check the rules.
+
+## Iteration 8, part 3: cleanup and a rehearsal of the video (2026-12-29)
+
+- **Tool:** a JetBrains Air session, running Claude (Opus 5.5), with the Claude in Chrome extension for the browser.
+- **What a person corrected.** The agent proposed building iteration 5 (players' reasons) next. The owner said no: the product
+  is frozen until the submission is sent. The plan is kept in `docs/STATUS.md`, marked "after the submission".
+- **What was asked.** Remove the answers for the web app from before iteration 6, check the public demo again, close what
+  the official rules answer in the submission texts, and rehearse the video script in a browser.
+- **What the rehearsal caught.** The follow-up button in the script named the wrong objective, the reveal has two dashed lines
+  and not one, and the first voice line did not fit in 15 seconds. All fixed in the script; see `docs/VERIFICATION.md`.
+- **Not done.** No WebStorm inspections this time: the code change only removes a file and its uses.

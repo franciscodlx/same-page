@@ -1,13 +1,10 @@
 import { mkdtempSync, rmSync } from 'node:fs';
-import { type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { en, LANGS, TEXTS, write, type Line } from '@same-page/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type RoomService } from '../src/application/room-service';
 import { SqliteRooms } from '../src/infrastructure/sqlite-rooms';
-import { createApp } from '../src/presentation/app';
 import { practiceScenes } from '../src/infrastructure/practice-scenes';
 import { contest, makeService } from './support';
 
@@ -96,60 +93,5 @@ describe('a room that was open when a new version started', () => {
     const { service, code, coachToken } = restartFromOldVersion(match);
     expect(service.coach(code, coachToken).scene!.brief.source).toBe('match');
     expect(service.reveal(code, coachToken).scene!.reveal!.outcome.at(-1)).toMatchObject({ ko: match });
-  });
-});
-
-interface OldView {
-  readonly scene: { readonly brief: object; readonly reveal: object | null };
-  readonly review: readonly { readonly brief: { readonly title: unknown } }[];
-}
-type OldChoices = readonly { readonly title: unknown; readonly gold: unknown }[];
-
-describe('a phone that still runs the web app from before iteration 6', () => {
-  const listen = async (service: RoomService) => {
-    const server = createApp({ service, onError: () => undefined }).listen(0);
-    await new Promise((resolve) => server.once('listening', resolve));
-    const base = `http://localhost:${(server.address() as AddressInfo).port}/api`;
-    const ask = async <T>(method: string, route: string, token?: string, body?: object, now = false) => {
-      const response = await fetch(base + route, {
-        method,
-        headers: {
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
-          ...(body ? { 'content-type': 'application/json' } : {}),
-          ...(now ? { 'x-same-page-format': '2' } : {}),
-        },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      });
-      return response.json() as Promise<T>;
-    };
-    return { ask, server };
-  };
-
-  it('gets the English sentences it can show, and today’s app gets data', async () => {
-    const { service, code, coachToken, top } = restartFromOldVersion();
-    const { ask, server } = await listen(service);
-    try {
-      const player = await ask<OldView>('GET', `/rooms/${code}/player`, top);
-      expect(player.scene.brief).toEqual(oldScene('one').brief);
-      expect(player.scene.reveal).toBeNull();
-      const revealed = await ask<OldView>('POST', `/rooms/${code}/reveal`, coachToken);
-      expect(revealed.scene.reveal).toMatchObject({ outcome: 'They lost dragon in one.', match: null });
-      const { review } = await ask<OldView>('POST', `/rooms/${code}/finish`, coachToken);
-      expect(review[0]!.brief.title).toBe('Old title one');
-
-      const today = await ask<OldView>('GET', `/rooms/${code}/coach`, coachToken, undefined, true);
-      expect(today.review[0]!.brief.title).toEqual({
-        en: 'Old title one',
-        ko: 'Old title one',
-        es: 'Old title one',
-      });
-      const wish = { count: 1 };
-      const [old] = await ask<OldChoices>('POST', '/library/suggestions', undefined, wish);
-      expect([typeof old!.title, old!.gold]).toEqual(['string', expect.stringMatching(/gold|Gold/)]);
-      const [fresh] = await ask<OldChoices>('POST', '/library/suggestions', undefined, wish, true);
-      expect([typeof fresh!.title, typeof fresh!.gold]).toEqual(['object', 'number']);
-    } finally {
-      server.close();
-    }
   });
 });

@@ -7,9 +7,6 @@ export type { LibraryView, SceneChoice };
 export type { CoachView, PlayerView, RoomView };
 export type { ReviewItem, SceneView, SeatView } from '../../api/src/application/views';
 
-/** The server then sends facts. Without it, it answers as the version before iteration 6 (ADR 0011). */
-const FORMAT = { 'x-same-page-format': '2' };
-
 export interface SceneFilter {
   readonly opponentId?: string | undefined;
   readonly kind?: ObjectiveKind | undefined;
@@ -31,7 +28,6 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
     response = await fetch(`/api${path}`, {
       method,
       headers: {
-        ...FORMAT,
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
