@@ -1,5 +1,18 @@
 # How AI and JetBrains tools built Same Page
 
+**In one minute**
+
+- **Built in JetBrains Air, in WebStorm:** scenes from real matches, the scene library, a language on each phone, and the final
+  verification. **Built in a terminal, outside the IDE:** the first room, the comparison of sessions and the deployment.
+- **How each session went:** a written brief, a plan before any code, corrections to the plan, the work, and a log entry here.
+- **The best correction:** a plan mirrored the map for red side and told nobody. A professional coach would notice, so now the screen says
+  it ([ADR 0007](docs/adr/0007-moments-roles-and-the-mirrored-map.md)).
+- **The best find:** after a deployment, every open screen would have frozen. It was fixed with tests that failed first
+  ([ADR 0012](docs/adr/0012-screens-reconnect-by-themselves.md)).
+- **What people did:** chose the direction, corrected the plans, read the changes, and made every commit.
+- **What was not used:** WebStorm's debugger and refactorings. Its inspections ran on the changed files of two iterations.
+- **The evidence:** the [decisions](docs/adr), the [verification](docs/VERIFICATION.md), and the log below.
+
 A running log, written as the work happens. It says which tool did what, including what went wrong.
 
 ## Iteration 1: the room (2026-12-22)
@@ -105,3 +118,14 @@ A running log, written as the work happens. It says which tool did what, includi
   label on a narrow phone, and a message that moved the page.
 - **What went wrong.** The first test for that last one passed without the fix, because it measured a button that sticks to the
   window. It was rewritten until it failed. The agent's own tunnel also left streams open, which looked like a bug of the app.
+
+## Iteration 8, part 2: the public demo and the submission (2026-12-28)
+
+- **Tool:** the same as in part 1. The agent also ran WebStorm's inspections, through the IDE's MCP server, on the 29 code files
+  changed in this iteration. They found no defect: only notes about SQL without a data source, import style, fractional
+  pixels, two repeated fragments in tests, and an "await" that is not needed.
+- **What was asked.** Repeat the check on the public address, and prepare the texts, the video script and the screenshots.
+- **What only the public address showed.** Cloudflare was adding its analytics script to a page that says "no tracking". The
+  page's own policy blocked it, so it never ran, but the browser asked for it. The server now asks proxies not to change the page.
+- **What looking at a narrow phone caught.** The time limit on the start page was cut: "45 secon".
+- **What could not be done.** Devpost and the JetBrains blog refuse automated visits, so the owner has to check the rules.

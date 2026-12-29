@@ -159,7 +159,10 @@ export function createApp({
   if (webDist) {
     app.use(express.static(webDist, { index: false }));
     app.get('/{*path}', (_req, res) => {
-      res.sendFile('index.html', { root: webDist });
+      // Without `no-transform`, Cloudflare adds its analytics script to the page. Our policy blocks it, but the page
+      // says "no tracking", so it should not even be asked for.
+      res.set('cache-control', 'public, max-age=0, no-transform');
+      res.sendFile('index.html', { root: webDist, cacheControl: false });
     });
   }
 

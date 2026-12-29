@@ -32,9 +32,38 @@ Each one has a test that failed first, except the part of number 2 about setup.
    vision", no side is free: "Positions as text" has it.
 5. **The new "Reconnecting" message moved the page** by a few pixels. Seen in the first screenshot, before it was published.
 
+## Public demo, 2026-12-28
+
+The same browser and agent, on <https://samepage.franciscodlx.dev>, with one real player and practice teammates. The files it
+served were the ones built from `c8fb2cd`. Two sessions were made and then deleted: both codes answer 404.
+
+| #   | Check                               | Result                                                                                                                         |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Start page and setup                | Passed, with both opponents: swap, remove, add, and the warning with two series                                                |
+| 2   | A phone that enters through `/play` | Passed in the three languages, one after another on the same screen                                                            |
+| 3   | Nothing leaks before the reveal     | Passed in five scenes: 14 coach responses and 3 of the player, searched by a script                                            |
+| 4   | Language and reload in an answer    | Passed                                                                                                                         |
+| 5   | A time limit that runs out          | Passed, after 45 seconds. The reveal says "3 of 3 placed their teammate right"                                                 |
+| 6   | Reveal, review, follow-up, delete   | Passed, with the comparison. The second session warns that its scenes had been played                                          |
+| 7   | Wrong code                          | Passed, in Korean. A taken or freed seat was only checked on the local server                                                  |
+| 8   | About 320 and 768 px                | Start page, end of the session, review and past sessions, in frames. One cut text: see below                                   |
+| 9   | Keyboard only                       | Not repeated here                                                                                                              |
+| 10  | Console and requests                | Nothing from our code, and no failed answer from our server on the coach's screen. One blocked script of Cloudflare: see below |
+| 11  | A restart behind the real tunnel    | **Not done.** It was only checked with a test tunnel that answers 502                                                          |
+
+Two more things were found and fixed, each with a test that failed first. **They are not on the public demo until the next deployment.**
+
+6. **Cloudflare added its analytics script to the page.** Our policy blocked it, so nothing was measured, but the browser asked for it and
+   the page says "no tracking". The page is now sent with `no-transform`, which
+   [turns that off](https://developers.cloudflare.com/web-analytics/faq/). Only a deployment can confirm it.
+7. **The start page cut "45 seconds" at 320 px.** The button now goes below.
+
+The README was also followed from a clean clone with these changes: it installs, builds, starts and plays a session. The start command
+had one addition, a temporary `DB_PATH`.
+
 ## Not checked yet
 
-- The public demo. It needs these fixes deployed first.
+- A restart behind the real tunnel, and the two fixes above on the public demo.
 - Real phones, and the Korean font on Android.
 - The Korean and Spanish texts, by someone who plays in them. That includes the sentences added here.
 - A real scene against the video of its match.

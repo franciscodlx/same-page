@@ -144,3 +144,16 @@ test('every screen passes axe and fits a phone', async ({ page, browser }) => {
   await checkPhone();
   await expectAccessible(page);
 });
+
+test('the start page shows the whole time limit on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  // A closed select cuts its text without telling anyone: compare it with the width its longest option needs.
+  const missing = await page.getByLabel('Time per scene').evaluate((select: HTMLSelectElement) => {
+    const width = select.offsetWidth;
+    select.style.width = 'max-content';
+    select.style.justifySelf = 'start';
+    return select.offsetWidth - width;
+  });
+  expect(missing).toBeLessThanOrEqual(0);
+});

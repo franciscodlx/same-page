@@ -2,7 +2,7 @@
 
 For whoever continues, a person or an agent, in any tool. Update it at the end of every iteration.
 
-**Last update:** 2026-12-24, in iteration 8, after the local verification.
+**Last update:** 2026-12-28, in iteration 8. The public check and the submission texts are done.
 
 ## Where things are
 
@@ -14,39 +14,36 @@ For whoever continues, a person or an agent, in any tool. Update it at the end o
 | 4. Trend          | Done  | Claude Code, terminal     |
 | 7. Production     | Done  | Claude Code, terminal     |
 | 6. Languages      | Done  | JetBrains Air in WebStorm |
-| **8. Submission** | Half  | JetBrains Air in WebStorm |
+| **8. Submission** | Owner | JetBrains Air in WebStorm |
 | 5. Reasons        | Maybe | Optional, needs a model   |
 
-The public demo is at <https://samepage.franciscodlx.dev>. It runs iteration 6 without
-the last fixes, until the owner deploys again.
+The public demo is at <https://samepage.franciscodlx.dev>. On 2026-12-28 it ran `c8fb2cd`, without the two fixes found that day.
 
 ## Next: iteration 8, verification and submission
 
-The brief is [ITERATION-8.md](ITERATION-8.md).
+The brief is [ITERATION-8.md](ITERATION-8.md). Deadline: **2027-01-12 11:00 PT**.
 
-Goal: everything Devpost asks for, before **2027-01-12 11:00 PT**.
-
-- **Part 1, local: done.** Results and fixes in [VERIFICATION.md](VERIFICATION.md). Screens now reconnect by themselves
-  (ADR 0012).
-- **Then the owner commits, pushes and deploys.**
-- **Then:** the public check of part 1, with a restart if the owner agrees, and all of part 2.
-- The video, the final text, "Additional info", the methodology and the story of the JetBrains workflow.
-- Something to show: one room with three phones in three languages, and the reveal.
+- **Part 1: done.** Results and fixes, local and public, in [VERIFICATION.md](VERIFICATION.md).
+- **Part 2: written.** The texts are in [SUBMISSION.md](SUBMISSION.md) and the video script in [VIDEO.md](VIDEO.md). The scene in the script
+  was rehearsed and gives the headline it promises.
 - Iteration 5 only if the submission is ready with days to spare.
 
 ## Waiting for the owner
 
-- Commit, push and `pnpm deploy:homelab`. A phone that is open during this deployment still has the old web app, so it may need
-  one reload. From the next one on, it reconnects. `apps/api/src/presentation/older-screens.ts` can be removed a day after
-  iteration 6 was deployed.
+- **Push.** On 2026-12-28 `c8fb2cd` was deployed but not on GitHub, so the CI fix has never run there, and judges would see older code.
+- Commit the last changes, push, check that CI is green, and `pnpm deploy:homelab`. Afterwards, the source of the public page must not
+  mention `cloudflareinsights`.
+- Read Devpost's rules, and go through the list at the end of [SUBMISSION.md](SUBMISSION.md). The agent could not open them.
+- Record the video. Recordings of Air already exist, outside the repository.
+- Optional: restart the container of the public demo with a room open, and see the screens come back.
+- `apps/api/src/presentation/older-screens.ts` can be removed: iteration 6 was deployed more than a day ago.
 - Someone who plays in Korean and someone who plays in Spanish, to read the texts. In Korean, ask first about the role
   names (상단 or 탑). ADR 0011 lists the terms without a source.
 - WebStorm's **Inspect Code** and **debugger**, on real code, and a note in `AI_SHOWCASE.md` about what they found. In
-  iteration 6 the agent ran WebStorm's inspections on the changed files only.
+  iterations 6 and 8 the agent ran the inspections on the changed files only.
 - Compare one real scene with the video of the match.
 - Two or more real phones in a room, one of them in Korean on Android: the Korean font has only been seen on macOS.
 - The answer on Discord: may a public demo show a few single frozen scenes of the real data? Until then, no.
-- Devpost: the draft exists. "Additional info", the video and the final text are missing.
 
 ## Things that are easy to get wrong
 

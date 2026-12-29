@@ -1,4 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { type AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/presentation/app';
@@ -39,6 +42,20 @@ describe('HTTP', () => {
     const res = await request(app).get(`/api/rooms/${code.toLowerCase()}`).expect(200);
     expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  it('asks whoever is in the middle not to add anything to the page', async () => {
+    const webDist = mkdtempSync(join(tmpdir(), 'same-page-web-'));
+    try {
+      writeFileSync(join(webDist, 'index.html'), '<!doctype html><title>Same Page</title>');
+      const site = createApp({ service, onError, webDist });
+      for (const path of ['/', '/play/ABCDE'])
+        expect((await request(site).get(path).expect(200)).headers['cache-control']).toContain(
+          'no-transform',
+        );
+    } finally {
+      rmSync(webDist, { recursive: true });
+    }
   });
 
   it('answers problems with a code and no internals', async () => {

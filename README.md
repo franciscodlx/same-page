@@ -4,6 +4,9 @@
 
 Entry for Cloud9 x JetBrains: Sky's The Limit 2026, Category 2 (League of Legends).
 
+**[Try it now](https://samepage.franciscodlx.dev)**, alone and without an account. [How AI and JetBrains tools built it](AI_SHOWCASE.md) ·
+[What was checked, and what was not](docs/VERIFICATION.md)
+
 ![The reveal: three different calls for the same dragon](docs/screenshots/07-reveal.png)
 
 ## The problem
@@ -133,7 +136,7 @@ Dependencies only point inwards, and ESLint enforces it. Decisions are in [docs/
 
 ## Deployment
 
-[docs/DEPLOY.md](docs/DEPLOY.md). The public demo has fictional teams only, keeps sessions for 30 days and limits what one
+[docs/DEPLOY.md](docs/DEPLOY.md). The [public demo](https://samepage.franciscodlx.dev) has fictional teams only, keeps sessions for 30 days and limits what one
 address can do ([ADR 0010](docs/adr/0010-a-public-demo.md)).
 
 ## Data

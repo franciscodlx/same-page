@@ -445,6 +445,13 @@ fieldset {
 .panel input {
   min-width: 0;
 }
+@media (max-width: 24rem) {
+  .panel > select,
+  .panel > input,
+  .panel > button {
+    grid-column: 1 / -1;
+  }
+}
 .code-input {
   text-transform: uppercase;
   letter-spacing: 0.15em;
